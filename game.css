@@ -102,6 +102,12 @@ legend{float:left;width:100%;font-size:1.15rem;padding:0 4px 8px;font-weight:500
 #seats small{font-size:1rem;color:var(--muted)}
 #seats .ok{background:#DDF3E7}#seats .ok small{color:var(--ok);font-weight:600}
 #seats .mine{box-shadow:0 0 0 4px var(--yellow)}
+/* เกิน 4 คนใช้ป้ายแนวนอน ห้องละ 10 คนจึงเห็นครบในจอมือถือโดยไม่ต้องเลื่อน */
+#seats.many{gap:8px}
+#seats.many li{width:min(calc(50% - 4px),15rem);grid-template-columns:3rem minmax(0,1fr);align-items:center;align-content:center;justify-items:start;text-align:left;gap:0 8px;padding:5px 8px 5px 6px;border-radius:16px;line-height:1.25}
+#seats.many svg{grid-row:1/3;width:100%}
+#seats.many b{align-self:end;font-size:1.1rem}#seats.many small{align-self:start}
+@media(max-width:350px){#seats.many li{grid-template-columns:2.1rem minmax(0,1fr);gap:0 5px;padding:4px}#seats.many b{font-size:1rem}#seats.many small{font-size:.9rem}}
 #waitNote{align-self:center;text-align:center;font-size:1.2rem;font-weight:600;padding:4px 18px;border-radius:18px;background:var(--shade)}
 #wait .foot{position:sticky;bottom:0;padding:4px 0}
 #ready[aria-pressed=true]{background:#DDF3E7;color:var(--ok)}
@@ -202,6 +208,9 @@ legend{float:left;width:100%;font-size:1.15rem;padding:0 4px 8px;font-weight:500
  #skins{grid-template-columns:repeat(6,minmax(0,1fr))}
  main>section{padding-block:8px}
  #wait{gap:8px}#seats li{width:8rem;padding:6px}#seats svg{width:min(100%,20vh)}
+ #seats.many{gap:6px}#seats.many li{width:min(calc(25% - 5px),11rem);grid-template-columns:2.4rem minmax(0,1fr);padding:3px 6px}
+ #wait{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 16px}#wait header,#seats{grid-column:1/-1}
+ #wait .tools{flex-direction:row}#wait .panel{padding:5px 18px 6px}#wait .panel h2{font-size:1.2rem}#waitNote{grid-area:3/1;position:sticky;bottom:14px}#wait .foot{grid-area:3/2}
  #how{gap:8px}.rule{padding:8px 12px;gap:6px;font-size:1rem}.rule b{font-size:1.1rem}.rule .card{width:min(14vw,24vh)}
  #play{grid-template-columns:minmax(200px,30vw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 16px}
  #play header{grid-column:1}#leave{padding:2px 12px}#info{padding:6px 12px}#info h2{font-size:1.15rem}#info #hint{font-size:1rem;line-height:1.35}

@@ -262,6 +262,14 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .scores p { grid-column: 2; align-self: start; color: var(--muted); }
 .scores em { padding: 0 12px; border-radius: 10px; background: var(--navy); color: #fff; font-style: normal; font-weight: 600; font-size: 15px; }
 .scores .link { justify-self: end; }
+/* กลุ่มใหญ่ (ถึง 10 คน) ย่อป้ายให้เห็นครบในจอเดียว */
+.page.narrow:has(.scores.many) { max-width: 1320px; }
+.scores.many { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.scores.many li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 0 10px; padding: 6px 12px 8px 8px; }
+.scores.many strong { font-size: 18px; }
+.scores.many b { font-size: 32px; }
+.scores.many p { font-size: 15px; }
+.scores.many .link { min-height: 32px; }
 .scores .is-best { border-color: var(--navy); background: #fff6d6; }
 .scores .is-left { background: var(--pale); }
 .scores .is-left .skin { opacity: .55; }

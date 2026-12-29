@@ -348,9 +348,10 @@ function drawRoom(players){const lost=!players;if(players)seated=players;const n
  const note=lost?"เชื่อมต่อไม่ได้ กำลังลองใหม่":n<2?"รอเพื่อนสแกนเข้ามา":`พร้อมแล้ว ${ok} จาก ${n} คน`;if($("waitNote").textContent!==note)$("waitNote").textContent=note;
  const text=JSON.stringify(seated);if(text===seatsShown)return;seatsShown=text;
  const face=p=>p.skin+p.name,before=facesShown;facesShown=seated.map(face);   // ขยับเฉพาะคนที่เพิ่งเข้ามา
+ $("seats").className=n>4?"many":"";
  $("seats").replaceChildren(...seated.map(p=>{const li=document.createElement("li");li.className=(p.ready?"ok ":"")+(p.me?"mine ":"")+(before.includes(face(p))?"":"new");
   li.innerHTML=`${skinSVG(p.skin,p.ready?"happy":"idle",true)}<b></b><small></small>`;
-  li.querySelector("b").textContent=p.name;li.querySelector("small").textContent=(p.me?"คุณ ":"")+(p.ready?"พร้อมแล้ว":"ยังไม่กดพร้อม");return li}))}
+  li.querySelector("b").textContent=p.name;li.querySelector("small").textContent=p.me?(p.ready?"คุณพร้อมแล้ว":"คุณยังไม่กด"):p.ready?"พร้อมแล้ว":"ยังไม่กดพร้อม";return li}))}
 function toggleReady(){if(!seat)return;seat.ready=!seat.ready;playTap();drawRoom(seated.map(p=>p.me?{...p,ready:seat.ready}:p))}
 
 // ---------- เล่น ----------

@@ -141,7 +141,7 @@ function paintGames() {
   repaint($('#game-now'), ...(open ? [h('section', { class: 'card' },
     h('div', { class: 'round-head' }, h('h3', null, 'กลุ่มที่ ' + open.no), h('p', null, `${open.plays.length} คน เล่นจบแล้ว ${open.plays.filter(p => p.status === 'done').length} คน`),
       h('button', { type: 'button', class: 'btn small', 'data-key': 'end', onclick: () => endRound(open) }, 'จบกลุ่มนี้')),
-    h('ol', { class: 'scores' }, open.plays.map(p => playerTile(open, p))))]
+    h('ol', { class: open.plays.length > 6 ? 'scores many' : 'scores' }, open.plays.map(p => playerTile(open, p))))]
     : [h('p', { class: 'card' }, `ให้ผู้เล่นสแกน QR แล้วเริ่มเล่น กลุ่มที่ ${next} จะเปิดเอง คะแนนของทุกคนจะขึ้นที่นี่`)]));
   $('#game-rounds').hidden = !past.length;
   repaint($('#game-rounds'), h('h3', null, 'กลุ่มก่อนหน้า'), ...roundList(past));
