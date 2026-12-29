@@ -269,6 +269,13 @@ progress { grid-column: 1 / -1; appearance: none; display: block; width: 100%; h
 progress::-webkit-progress-bar { background: #dbe5f1; }
 progress::-webkit-progress-value { background: var(--navy); }
 progress::-moz-progress-bar { background: var(--navy); }
+.waiters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.waiters li { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+.waiters small { display: block; color: var(--muted); font-size: 15px; }
+.waiters .is-ready { background: #E4F5EC; }
+.waiters .is-ready small { color: #0F6B45; }
+.fold { padding: 0; }
+.fold form { padding: 0 18px 18px; }
 .game-round { padding: 14px 0; border-top: 1px solid var(--line); }
 .game-round h4 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
 .game-round small { margin-left: 10px; color: var(--muted); font-size: 15px; font-weight: 400; }

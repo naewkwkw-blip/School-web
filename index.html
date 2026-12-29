@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F5FB0">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=38420c08">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -38,7 +38,15 @@
   <div class="rule"><div class="pair" id="howBug" aria-hidden="true"></div><p><b>แตะจุดที่ไม่เหมือนต้นฉบับ</b> <span>ถูกจุดได้ 10 แต้ม แตะเร็วได้เพิ่มอีก 5</span></p></div>
   <div class="rule"><div class="pair" id="howSame" aria-hidden="true"></div><p><b>เหมือนกันทุกอย่าง อย่าแตะ</b> <span>รอหมดเวลาได้ 5 แต้ม แตะแล้วเสีย 5</span></p></div>
   <p class="soft onsky">10 ด่าน ยากขึ้นเรื่อย ๆ ราว 3 นาที</p>
-  <div class="foot"><button class="btn main" id="go">เริ่มด่านแรก</button></div>
+  <div class="foot"><button class="btn main" id="go">เข้าห้องรอ</button></div>
+ </section>
+
+ <section id="wait" hidden>
+  <header><div class="panel"><h2>รอเพื่อนให้ครบก่อน</h2><p><span>เห็นเพื่อนครบแล้วกดพร้อม</span> <span>พร้อมกันหมดเกมเริ่มเอง</span></p></div><div class="tools"><button class="btn quiet" id="quit">ออก</button><button class="btn quiet music"></button></div></header>
+  <p id="waitNote" role="status"></p>
+  <ul id="seats"></ul>
+  <div class="foot"><button class="btn main" id="ready" aria-pressed="false"></button><button class="btn quiet" id="solo" hidden>เล่นคนเดียว ไม่รอ</button></div>
+  <div id="count" role="status" hidden><p>เริ่มพร้อมกันใน</p><b id="countNumber"></b></div>
  </section>
 
  <section id="play" hidden>
@@ -56,9 +64,9 @@
  </section>
  <div class="sr" id="live" aria-live="polite"></div>
 </main>
-<script src="online.js"></script>
-<script src="skins.js"></script>
-<script src="scenes.js"></script>
-<script src="game.js"></script>
+<script src="online.js?v=38420c08"></script>
+<script src="skins.js?v=38420c08"></script>
+<script src="scenes.js?v=38420c08"></script>
+<script src="game.js?v=38420c08"></script>
 </body>
 </html>

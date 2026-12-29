@@ -113,6 +113,34 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
     return { round: number(row.group), players };
   });
 
+  // ---------- ห้องรอ: days/วันที่/room/in/รหัสที่นั่ง = คนที่รออยู่, days/วันที่/room/go = เวลาที่ทุกคนพร้อมครบครั้งล่าสุด ----------
+  // คนที่เข้าห้องระหว่างนับถอยหลังได้เริ่มพร้อมกันด้วย มาหลังจากนั้นรอเริ่มครั้งถัดไป
+  const COUNT = 5000, AWAY = 12000;           // ต้องตรงกับ RoomCount และ RoomAway ใน Server.cs และ 5000 ใน firebase-rules.json
+  let seat = null;
+  const inRoom = data => Object.entries(data.in || {}).map(([id, p]) => ({ ...p, id }))
+    .filter(p => p.at >= now() - AWAY && (p.join >= (data.go || 0) + COUNT || now() < (data.go || 0) + COUNT)).sort((a, b) => a.join - b.join);
+  const room = ({ key, name, skin, ready }) => answer(async () => {
+    const who = player.live || await join(), path = `days/${today()}/room`;
+    if (!seat || seat.key !== key || seat.path !== path) seat = { key, path, id: `${who.uid}-${key.slice(0, 12)}`, join: 0, at: 0 };
+    const mine = seat;
+    if (!mine.join || mine.ready !== ready || now() - mine.at > 4000) {
+      const saved = await db(who, `${path}/in/${mine.id}`, { name, skin, ready, join: mine.join || STAMP, at: STAMP });
+      skew = saved.at - Date.now(); mine.join = saved.join; mine.at = saved.at; mine.ready = ready;
+    }
+    const data = await db(who, path) || {}, here = inRoom(data);
+    // ทุกเครื่องเห็นพร้อมกันว่าครบแล้ว ฐานข้อมูลรับเครื่องแรกเครื่องเดียว เครื่องอื่นอ่านเวลาเดียวกันในรอบถัดไป
+    if (here.length > 1 && here.every(p => p.ready) && now() >= (data.go || 0) + COUNT)
+      try { data.go = await db(who, `${path}/go`, STAMP); } catch (e) { if (e.status !== 403) throw e; }
+    const end = (data.go || 0) + COUNT, called = mine.join < end;
+    if (called && now() >= end + 20000) mine.join = 0;   // หายไปนานจนเพื่อนเล่นไปไกลแล้ว รอเริ่มครั้งถัดไป
+    return { startIn: called && mine.join ? end - now() : null, players: here.map(p => ({ name: p.name, skin: p.skin, ready: p.ready, me: p.id === mine.id })) };
+  });
+  const leave = ({ key }) => answer(async () => {
+    if (!seat || seat.key !== key) return;
+    const { path, id } = seat;
+    await db(player.live || await join(), `${path}/in/${id}`, null);
+  });
+
   // ---------- หลังบ้าน: รับคำสั่งชุดเดียวกับ Server.cs ----------
   async function staff() {
     const who = team.live || await team.renew();
@@ -144,7 +172,10 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
         const plays = ranked(all).map(p => ({ ...p, key: `${date}/groups/${g}/${p.id}` }));
         return { no: number(g), startedAt: Math.min(...plays.map(p => p.start)), open: date === t && number(g) === next, plays };
       }).filter(g => g.plays.length).sort((a, b) => b.no - a.no);
-      return { today: t, date, cards: CARDS, next, rounds };
+      return { today: t, date, cards: CARDS, next, rounds, room: date === t ? inRoom(day.room || {}).map(({ name, skin, ready }) => ({ name, skin, ready })) : null };
+    },
+    "admin/games/start": async () => {
+      try { await db(await staff(), `days/${today()}/room/go`, STAMP); } catch (e) { if (e.status !== 403) throw e; }   // 403 = กำลังนับถอยหลังอยู่แล้ว
     },
     "admin/games/end": async ({ no }) => {
       const who = await staff(), path = `days/${today()}/now`;
@@ -156,5 +187,5 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
   };
   const api = (path, body) => { const [name, query] = path.split("?"); return routes[name](body || {}, new URLSearchParams(query)); };
 
-  return { report, board, api, game: new URL("./", location.href).href };
+  return { report, board, room, leave, api, game: new URL("./", location.href).href };
 })();

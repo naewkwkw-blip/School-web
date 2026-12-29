@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0c2a5e">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=38420c08">
 </head>
 <body class="admin">
 
@@ -36,6 +36,7 @@
     </div>
     <nav class="tabs" role="tablist" aria-label="เมนูหลังบ้าน">
       <button type="button" role="tab" id="tab-game" aria-controls="p-game" data-tab="game">คะแนนเกม</button>
+      <button type="button" role="tab" id="tab-days" aria-controls="p-days" data-tab="days">คะแนนตามวัน</button>
       <button type="button" role="tab" id="tab-settings" aria-controls="p-settings" data-tab="settings">เวลาและตั้งค่า</button>
       <button type="button" role="tab" id="tab-share" aria-controls="p-share" data-tab="share">ลิงก์และ QR</button>
     </nav>
@@ -45,14 +46,22 @@
   <main>
     <section class="page narrow" id="p-game" role="tabpanel" aria-labelledby="tab-game" hidden>
       <div class="day">
-        <h2 id="game-title">คะแนนเกมวันนี้</h2>
-        <label><span class="sr">เลือกวันที่จะดูคะแนน</span><input type="date" id="game-date"></label>
+        <h2>คะแนนเกมวันนี้</h2>
         <button type="button" class="btn line" id="game-qr-toggle">แสดง QR</button>
         <a class="btn" id="game-open" href="/game" target="_blank">เปิดหน้าเกม</a>
       </div>
       <div id="game-qr" class="card" hidden></div>
+      <div id="game-wait"></div>
       <div id="game-now"></div>
       <div id="game-rounds" class="card" hidden></div>
+    </section>
+
+    <section class="page narrow" id="p-days" role="tabpanel" aria-labelledby="tab-days" hidden>
+      <div class="day">
+        <h2>คะแนนตามวัน</h2>
+        <label><span class="sr">เลือกวันที่จะดูคะแนน</span><input type="date" id="day-date"></label>
+      </div>
+      <div id="day-rounds" class="card"></div>
     </section>
 
     <section class="page narrow" id="p-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
@@ -105,9 +114,9 @@
 </dialog>
 
 <div id="toasts" role="status" popover="manual"></div>
-<script src="opened-as-file.js"></script>
-<script src="online.js"></script>
-<script src="skins.js"></script>
-<script type="module" src="admin.js"></script>
+<script src="opened-as-file.js?v=38420c08"></script>
+<script src="online.js?v=38420c08"></script>
+<script src="skins.js?v=38420c08"></script>
+<script type="module" src="admin.js?v=38420c08"></script>
 </body>
 </html>

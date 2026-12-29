@@ -8,9 +8,11 @@ const showError = (id, text) => { $(id).textContent = text || ''; $(id).hidden =
 
 // เว็บจริงมีแค่เกม ไม่มีระบบจองคิว จึงซ่อนส่วนที่เป็นของการจอง (ดู online.js)
 const online = globalThis.scoreCloud;
+document.title = online ? 'เช็คคะแนน บนเว็บ' : 'เช็คคะแนน ในเครื่อง';   // สองที่หน้าตาเหมือนกันแต่คนละรหัส คนละคะแนน
 if (online) {
   for (const id of ['#settings', '#alerts', '#bell']) $(id).hidden = true;
-  $('#tab-settings').textContent = $('#p-settings h2').textContent = 'รหัสผ่าน';
+  $('#tab-settings').remove(); $('#password').className = ''; $('#password h3').remove();
+  $('#p-days').append(h('details', { class: 'card fold' }, h('summary', null, 'เปลี่ยนรหัสผ่านทีมงาน'), $('#password')));
   $('.top .brand').href = '#game'; $('#game-open').href = online.game;
 }
 
@@ -25,7 +27,8 @@ async function gate() {
   const locked = setup && !s.canSetup;
   $('#gate-title').textContent = setup ? 'ตั้งรหัสผ่านทีมงาน' : 'เข้าสู่ระบบ';
   $('#gate-text').textContent = locked ? 'ยังไม่ได้ตั้งรหัสผ่าน เปิดหน้านี้จากเครื่องที่เปิดระบบ แล้วตั้งรหัสก่อน'
-    : setup ? 'ใช้ครั้งแรกครั้งเดียว ทุกคนในทีมงานใช้รหัสนี้ร่วมกัน ตั้งอย่างน้อย 8 ตัว' : '';
+    : setup ? 'ใช้ครั้งแรกครั้งเดียว ทุกคนในทีมงานใช้รหัสนี้ร่วมกัน ตั้งอย่างน้อย 8 ตัว'
+      : online ? 'หลังบ้านบนเว็บ คนละรหัสกับหลังบ้านในเครื่อง' : 'หลังบ้านในเครื่องนี้ คนละรหัสกับหลังบ้านบนเว็บ';
   $('#gate-text').hidden = !$('#gate-text').textContent;
   $('#pw-field').hidden = $('#gate-ok').hidden = locked;
   $('#pw2-field').hidden = !setup || locked;
@@ -86,21 +89,21 @@ showTab(location.hash.slice(1));
 
 // ---------- คะแนนเกม ----------
 // ถามเซิร์ฟเวอร์ทุกวินาทีเฉพาะตอนเปิดแท็บนี้ คะแนนเปลี่ยนทุกการ์ด ถ้าส่งผ่านช่องสัญญาณสด มือถือผู้จองทุกเครื่องจะต้องโหลดตามไปด้วย
-let games = null, gameDate = '', gameBusy = false, gameArmed = '', qrOpen = null;
+let games = null, day = null, gameBusy = false, gameArmed = '', qrOpen = null;   // games = วันนี้, day = วันที่เลือกในแท็บคะแนนตามวัน
 const clock = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
 const skinBox = (p, face) => { const el = h('span', { class: 'skin' }); el.innerHTML = skinSVG(p.skin, face); return el; };
 const isTop = (g, p) => p.score > 0 && p.score === g.plays[0].score;
 
-// มีกลุ่มเก่าครบ 5 กลุ่มแล้วกลุ่มใหม่มา 5 กลุ่มนั้นจะหายจากหน้านี้ แล้วเริ่มนับชุดใหม่ (1-5, 6-10, ...) คะแนนยังอยู่ในไฟล์ข้อมูล วันก่อน ๆ จึงดูได้ครบทุกกลุ่ม
+// มีกลุ่มเก่าครบ 5 กลุ่มแล้วกลุ่มใหม่มา 5 กลุ่มนั้นจะหายจากหน้านี้ แล้วเริ่มนับชุดใหม่ (1-5, 6-10, ...) แท็บคะแนนตามวันยังดูได้ครบทุกกลุ่ม
 const GROUPS_KEPT = 5;
-const shownGroups = () => { const newest = games.rounds.length ? games.rounds[0].no : 1; return games.rounds.filter(g => games.date !== games.today || g.no > newest - 1 - (newest - 1) % GROUPS_KEPT); };
+const shownGroups = () => { const newest = games.rounds.length ? games.rounds[0].no : 1; return games.rounds.filter(g => g.no > newest - 1 - (newest - 1) % GROUPS_KEPT); };
 
 // กดครั้งแรกถาม กดซ้ำภายใน 4 วินาทีจึงลบ จำไว้นอกปุ่มเพราะรายการวาดใหม่ทุกครั้งที่คะแนนขยับ
 function deleteButton(p) {
   return h('button', { type: 'button', class: 'link', 'data-key': 'del-' + p.key, 'aria-label': 'ลบ ' + p.name, onclick: async () => {
-    if (gameArmed !== p.key) { gameArmed = p.key; paintGames(); setTimeout(() => { if (gameArmed === p.key) { gameArmed = ''; paintGames(); } }, 4000); return; }
+    if (gameArmed !== p.key) { gameArmed = p.key; paintScores(); setTimeout(() => { if (gameArmed === p.key) { gameArmed = ''; paintScores(); } }, 4000); return; }
     gameArmed = '';
-    try { await api('admin/games/delete', { key: p.key }); toast('ลบ ' + p.name + ' แล้ว'); await loadGames(); } catch (e) { fail(e); }
+    try { await api('admin/games/delete', { key: p.key }); toast('ลบ ' + p.name + ' แล้ว'); day = null; await loadGames(); } catch (e) { fail(e); }
   } }, gameArmed === p.key ? 'กดอีกครั้งเพื่อลบ' : 'ลบ');
 }
 function playerTile(g, p) {
@@ -112,38 +115,52 @@ function playerTile(g, p) {
     h('p', null, p.status === 'done' ? `จบแล้ว ถูก ${p.right} ใบ` : p.status === 'left' ? `ออกกลางคันที่ด่าน ${level}` : `ด่าน ${level} จาก 10`),
     deleteButton(p), h('progress', { max: games.cards, value: p.card, 'aria-label': 'เล่นไปแล้ว' }));
 }
+const roundList = groups => groups.map(g => h('section', { class: 'game-round' },
+  h('h4', null, 'กลุ่มที่ ' + g.no, h('small', null, clock(g.startedAt))),
+  h('ol', null, g.plays.map(p => h('li', { class: isTop(g, p) ? 'is-best' : '' }, skinBox(p, isTop(g, p) ? 'party' : 'idle'), h('span', null, p.name, p.status === 'done' ? null : h('small', null, p.status === 'playing' ? 'กำลังเล่น' : 'เล่นไม่จบ')), h('b', { class: 'mono' }, p.score), deleteButton(p))))));
+function paintScores() { if (games) paintGames(); if (day) paintDay(); }
+function paintDay() {
+  if (!$('#day-date').value && document.activeElement !== $('#day-date')) $('#day-date').value = day.date;
+  if (!changed('day', [day, gameArmed])) return;
+  repaint($('#day-rounds'), h('h3', null, dayLong(day.date)), ...(day.rounds.length ? roundList(day.rounds) : [h('p', null, 'วันนั้นไม่มีคะแนนเกม')]));
+}
 function paintGames() {
-  const isToday = games.date === games.today, next = games.next || (games.rounds.length ? games.rounds[0].no + 1 : 1), shown = shownGroups(), open = shown.find(g => g.open), past = shown.filter(g => !g.open);
-  $('#game-title').textContent = isToday ? 'คะแนนเกมวันนี้' : 'คะแนนเกม' + dayLong(games.date);
-  if (document.activeElement !== $('#game-date')) $('#game-date').value = games.date;
+  const next = games.next || (games.rounds.length ? games.rounds[0].no + 1 : 1), shown = shownGroups(), open = shown.find(g => g.open), past = shown.filter(g => !g.open);
   // ยังไม่มีใครเล่นให้โชว์ QR ไว้ก่อน มีคนเข้ามาแล้วพับเก็บเอง นอกจากกดเปิดไว้
-  $('#game-qr').hidden = !(qrOpen === null ? isToday && !open : qrOpen);
+  $('#game-qr').hidden = !(qrOpen === null ? !open : qrOpen);
   $('#game-qr-toggle').textContent = $('#game-qr').hidden ? 'แสดง QR' : 'ซ่อน QR';
   if (!changed('games', [games, gameArmed])) return;
+  const waiting = games.room || [];
+  repaint($('#game-wait'), ...(waiting.length ? [h('section', { class: 'card' },
+    h('div', { class: 'round-head' }, h('h3', null, 'ห้องรอ'), h('p', null, `${waiting.length} คน พร้อมแล้ว ${waiting.filter(p => p.ready).length} คน`),
+      h('button', { type: 'button', class: 'btn small line', 'data-key': 'start', onclick: startNow }, 'เริ่มเลย ไม่ต้องรอ')),
+    h('ol', { class: 'waiters' }, waiting.map(p => h('li', { class: p.ready ? 'is-ready' : '' }, skinBox(p, p.ready ? 'happy' : 'idle'), h('span', null, p.name, h('small', null, p.ready ? 'พร้อมแล้ว' : 'ยังไม่กดพร้อม'))))))] : []));
   repaint($('#game-now'), ...(open ? [h('section', { class: 'card' },
     h('div', { class: 'round-head' }, h('h3', null, 'กลุ่มที่ ' + open.no), h('p', null, `${open.plays.length} คน เล่นจบแล้ว ${open.plays.filter(p => p.status === 'done').length} คน`),
       h('button', { type: 'button', class: 'btn small', 'data-key': 'end', onclick: () => endRound(open) }, 'จบกลุ่มนี้')),
     h('ol', { class: 'scores' }, open.plays.map(p => playerTile(open, p))))]
-    : isToday ? [h('p', { class: 'card' }, `ให้ผู้เล่นสแกน QR แล้วเริ่มเล่น กลุ่มที่ ${next} จะเปิดเอง คะแนนของทุกคนจะขึ้นที่นี่`)]
-      : past.length ? [] : [h('p', { class: 'card' }, 'วันนั้นไม่มีคะแนนเกม')]));
+    : [h('p', { class: 'card' }, `ให้ผู้เล่นสแกน QR แล้วเริ่มเล่น กลุ่มที่ ${next} จะเปิดเอง คะแนนของทุกคนจะขึ้นที่นี่`)]));
   $('#game-rounds').hidden = !past.length;
-  repaint($('#game-rounds'), h('h3', null, isToday ? 'กลุ่มก่อนหน้า' : 'ทุกกลุ่ม'), ...past.map(g => h('section', { class: 'game-round' },
-    h('h4', null, 'กลุ่มที่ ' + g.no, h('small', null, clock(g.startedAt))),
-    h('ol', null, g.plays.map(p => h('li', { class: isTop(g, p) ? 'is-best' : '' }, skinBox(p, isTop(g, p) ? 'party' : 'idle'), h('span', null, p.name, p.status === 'done' ? null : h('small', null, 'เล่นไม่จบ')), h('b', { class: 'mono' }, p.score), deleteButton(p)))))));
+  repaint($('#game-rounds'), h('h3', null, 'กลุ่มก่อนหน้า'), ...roundList(past));
+}
+async function startNow() {
+  try { await api('admin/games/start', {}); toast('เริ่มเกมให้ทุกคนในห้องรอแล้ว'); await loadGames(); } catch (e) { fail(e); }
 }
 async function endRound(g) {
   try { await api('admin/games/end', { no: g.no }); toast('จบกลุ่มที่ ' + g.no + ' แล้ว', 'คนที่เริ่มเล่นต่อจากนี้จะเข้ากลุ่มที่ ' + (g.no + 1)); qrOpen = null; await loadGames(); } catch (e) { fail(e); }
 }
 async function loadGames() {
-  if (gameBusy || $('#app').hidden || $('#p-game').hidden || document.hidden) return;
+  const onDay = !$('#p-days').hidden, asked = onDay ? $('#day-date').value : '';
+  if (gameBusy || $('#app').hidden || !onDay && $('#p-game').hidden || document.hidden) return;
+  if (onDay && day && day.date === asked && asked !== day.today) return;   // คะแนนวันก่อน ๆ ไม่ขยับแล้ว ไม่ต้องถามซ้ำ
   gameBusy = true;
-  try { games = await api('admin/games?date=' + gameDate); paintGames(); if (online) $('#offline').hidden = true; }
+  try { const got = await api('admin/games?date=' + asked); if (onDay) day = got; else games = got; paintScores(); if (online) $('#offline').hidden = true; }
   catch (e) { if (e.status === 401) await gate(); else if (!e.offline) console.error(e); else if (online) $('#offline').hidden = false; }
   finally { gameBusy = false; }
 }
-$('#game-date').addEventListener('change', e => { gameDate = e.target.value; loadGames(); });
+$('#day-date').addEventListener('change', loadGames);
 $('#game-qr-toggle').addEventListener('click', () => { qrOpen = $('#game-qr').hidden; if (games) paintGames(); });
-$('#tab-game').addEventListener('click', loadGames);
+for (const id of ['#tab-game', '#tab-days']) $(id).addEventListener('click', loadGames);
 setInterval(loadGames, online ? 2000 : 1000);
 
 // ---------- เวลาและตั้งค่า ----------

@@ -228,7 +228,7 @@ const wait=(t,ms)=>new Promise(r=>setTimeout(r,ms)).then(()=>{if(t!==run)throw S
 // สลับไปแอปอื่นหรือล็อกจอ เกมหยุดรอก่อนขึ้นใบถัดไป
 const onScreen=()=>document.hidden?new Promise(r=>document.addEventListener("visibilitychange",r,{once:true})):null;
 const begin=fn=>{const t=++run;fn(t).catch(e=>{if(e!==STOP)throw e})};
-const stop=()=>{run++;open=null;stopFx()};
+const stop=()=>{run++;open=null;stopFx();quitRoom()};
 
 // ---------- ความจำในเครื่อง (บางเบราว์เซอร์ปิดไว้ เกมต้องเล่นได้อยู่ดี) ----------
 const memory={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -268,7 +268,8 @@ document.addEventListener("visibilitychange",()=>document.hidden?stopMusic():aud
 const ONLINE=location.protocol.startsWith("http"), SAVED="bug-game-unsent";
 let me={name:"",skin:0}, game=null, score=0, rights=0;
 const unsent={get(){try{return JSON.parse(memory.get(SAVED))||[]}catch{return []}},set(a){memory.set(SAVED,JSON.stringify(a.slice(-20)))}};
-const send=body=>globalThis.scoreCloud?scoreCloud.report(body):fetch("/api/game",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","X-Device":device},body:JSON.stringify(body)});
+const post=(path,body)=>fetch(path,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","X-Device":device},body:JSON.stringify(body)});
+const send=body=>globalThis.scoreCloud?scoreCloud.report(body):post("/api/game",body);
 function report(status){if(!game)return;
  const body={key:game.key,status,name:me.name,skin:me.skin,card:game.card,score,right:rights};
  if(status!=="playing")game=null;
@@ -282,8 +283,8 @@ async function flush(key){if(flushing||!ONLINE)return;flushing=true;
   unsent.set(unsent.get().filter(x=>x.key!==body.key))}}catch{}
  flushing=false;loadBoard()}
 setInterval(()=>{if(unsent.get().length)flush()},4000);
-addEventListener("pagehide",()=>report("left"));
-addEventListener("pageshow",e=>{if(e.persisted&&screen==="play"){stop();show("cover")}});   // กดย้อนกลับมา เกมเดิมจบไปแล้ว
+addEventListener("pagehide",()=>{report("left");quitRoom()});
+addEventListener("pageshow",e=>{if(e.persisted&&(screen==="play"||screen==="wait")){stop();show("cover")}});   // กดย้อนกลับมา เกมเดิมจบไปแล้ว
 // ---------- ตารางอันดับในหน้าจบเกม ----------
 // คนอื่นอาจยังเล่นอยู่ จึงถามใหม่ทุก 2 วินาทีเฉพาะตอนเปิดหน้านี้
 let lastKey="", boardShown="";
@@ -306,7 +307,7 @@ function drawBoard({round,players}){const text=JSON.stringify([round,players]);i
 // ---------- เปลี่ยนหน้า ----------
 let screen="cover", open=null;
 function show(name){screen=name;$("cover").classList.toggle("away",name!=="cover");$("cover").inert=name!=="cover";$("game").inert=name==="cover";
- for(const id of ["setup","how","play","end"])$(id).hidden=id!==name;
+ for(const id of ["setup","how","wait","play","end"])$(id).hidden=id!==name;
  $("game").dataset.screen=name;if(name!=="cover")scrollTo(0,0)}
 function home(){stop();setScene(0);show("cover")}
 function leave(){report("left");home()}
@@ -324,6 +325,33 @@ $("setupForm").addEventListener("submit",e=>{e.preventDefault();const name=$("ni
 // ---------- วิธีเล่น ----------
 function how(){stop();show("how");const cells=[{animal:"rabbit",color:"yellow",hat:0,glasses:1}],card=pic=>cardHTML(cardSVG(pic));
  const bug=wearBug(cells,0,"hat");$("howBug").innerHTML=card({cells})+cardHTML(cardSVG(bug.pic,bug.ring)+FINGER);$("howSame").innerHTML=card({cells})+card({cells});$("go").focus({preventScroll:true})}
+
+// ---------- ห้องรอ: ทุกคนในห้องกดพร้อมครบ เกมจึงเริ่มพร้อมกันทุกเครื่อง ----------
+// ใครปิดหน้าหรือล็อกจอไปเกิน 12 วินาทีจะหลุดจากห้องเอง เพื่อนที่เหลือไม่ต้องรอ
+let seat=null, seated=[], seatsShown="", facesShown=[];
+const roomSend=(what,body)=>globalThis.scoreCloud?scoreCloud[what](body):post("/api/game/"+what,body);
+function quitRoom(){if(!seat)return;const {key}=seat;seat=null;roomSend("leave",{key}).catch(()=>{})}
+function enterRoom(){if(!ONLINE)return startGame();
+ stop();setScene(0);show("wait");seat={key:newId(),ready:false};$("count").hidden=true;seatsShown="";facesShown=[];
+ drawRoom([{name:me.name,skin:me.skin,ready:false,me:true}]);begin(waiting)}
+async function waiting(t){const mine=seat;let fails=0;
+ for(;;){await onScreen();if(t!==run)throw STOP;
+  let r=null;try{const res=await roomSend("room",{key:mine.key,name:me.name,skin:me.skin,ready:mine.ready});if(res.ok)r=await res.json()}catch{}
+  if(t!==run){roomSend("leave",{key:mine.key}).catch(()=>{});throw STOP}   // กดออกระหว่างส่ง ต้องลบที่นั่งซ้ำอีกครั้ง
+  if(r&&r.startIn!==null){drawRoom(r.players);await countdown(t,performance.now()+r.startIn);return startGame()}
+  if(r){fails=0;drawRoom(r.players)}else if(++fails>1)drawRoom(null);
+  await wait(t,1000)}}
+async function countdown(t,at){$("count").hidden=false;
+ for(let left;(left=at-performance.now())>0;){$("countNumber").textContent=Math.ceil(left/1000);playTick();await wait(t,left%1000||1000)}}
+function drawRoom(players){const lost=!players;if(players)seated=players;const n=seated.length,ok=seated.filter(p=>p.ready).length,ready=seat.ready;
+ $("ready").setAttribute("aria-pressed",ready);$("ready").textContent=ready?"พร้อมแล้ว แตะเพื่อยกเลิก":"พร้อม!";$("solo").hidden=!lost&&n>1;
+ const note=lost?"เชื่อมต่อไม่ได้ กำลังลองใหม่":n<2?"รอเพื่อนสแกนเข้ามา":`พร้อมแล้ว ${ok} จาก ${n} คน`;if($("waitNote").textContent!==note)$("waitNote").textContent=note;
+ const text=JSON.stringify(seated);if(text===seatsShown)return;seatsShown=text;
+ const face=p=>p.skin+p.name,before=facesShown;facesShown=seated.map(face);   // ขยับเฉพาะคนที่เพิ่งเข้ามา
+ $("seats").replaceChildren(...seated.map(p=>{const li=document.createElement("li");li.className=(p.ready?"ok ":"")+(p.me?"mine ":"")+(before.includes(face(p))?"":"new");
+  li.innerHTML=`${skinSVG(p.skin,p.ready?"happy":"idle",true)}<b></b><small></small>`;
+  li.querySelector("b").textContent=p.name;li.querySelector("small").textContent=(p.me?"คุณ ":"")+(p.ready?"พร้อมแล้ว":"ยังไม่กดพร้อม");return li}))}
+function toggleReady(){if(!seat)return;seat.ready=!seat.ready;playTap();drawRoom(seated.map(p=>p.me?{...p,ready:seat.ready}:p))}
 
 // ---------- เล่น ----------
 let stages=[];
@@ -374,6 +402,7 @@ function finish(){const total=LEVELS.length*CARDS;show("end");boardShown="";$("b
  $("endScore").focus({preventScroll:true})}
 
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
-$("enter").onclick=setup;$("go").onclick=startGame;$("again").onclick=startGame;$("change").onclick=setup;$("leave").onclick=leave;$("home").onclick=home;
+$("enter").onclick=setup;$("go").onclick=enterRoom;$("again").onclick=enterRoom;$("change").onclick=setup;$("leave").onclick=leave;$("home").onclick=home;
+$("ready").onclick=toggleReady;$("solo").onclick=startGame;$("quit").onclick=home;
 $("duo").addEventListener("pointerdown",tapAt);$("duo").addEventListener("contextmenu",e=>e.preventDefault());
 show("cover");flush();
