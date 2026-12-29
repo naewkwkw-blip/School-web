@@ -32,7 +32,6 @@ svg{display:block}
 .card.back b{font-size:48cqw;line-height:1}
 .card.flip>svg{animation:flip .16s ease-out}
 @keyframes flip{from{transform:scaleX(.05)}}
-.card .mono{font-family:'IBM Plex Mono',monospace;font-size:26px;fill:#fff;white-space:pre}
 .tag,.stamp{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:clamp(1rem,9cqw,1.6rem);font-weight:600;line-height:1.4;border-radius:.7em}
 .tag{top:-14px;background:var(--navy);padding:.05em .8em}
 .stamp{bottom:-15px;padding:.15em .7em;border:3px solid #fff;animation:stamp .2s ease-out}

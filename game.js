@@ -12,7 +12,7 @@ const REVEAL=1500, REVEAL_SAME=1000;             // เวลาโชว์เ�
 const HIT=10, BONUS=5, SAME=5, MISS=5;          // แตะถูกจุด, โบนัสแตะเร็ว (ภายในครึ่งแรกของเวลา), ไม่แตะใบหลอก, แตะผิด
 
 // ---------- ภาพต้นฉบับและบั๊ก ----------
-// ภาพ = {cells:[สัตว์ 1, 4 หรือ 9 ตัว]} | {text:โค้ดหนึ่งบรรทัด, x:จุดเริ่มพิมพ์} | {spots:[ช่องที่มีผลไม้], fruit} | {arrows:[ทิศ], hue} | {pixels:[25 จุด], hue}
+// ภาพ = {cells:[สัตว์ 1, 4 หรือ 9 ตัว]} | {spots:[ช่องที่มีผลไม้], fruit} | {arrows:[ทิศ], hue} | {pixels:[25 จุด], hue}
 // บั๊ก = {pic:ภาพที่ผิด, ring:จุดที่ผิด [[x,y,rx,ry,จุดที่ให้แว่นขยายส่อง]] (มี hit ถ้าพื้นที่ที่แตะได้กว้างกว่าวง), fix:[โค้ดที่ผิด, โค้ดที่แก้แล้ว]}
 const ANIMALS={cat:"แมว",dog:"หมา",rabbit:"กระต่าย",bear:"หมี",pig:"หมู",chick:"ลูกเจี๊ยบ"}, COLORS={red:"สีแดง",blue:"สีฟ้า",yellow:"สีเหลือง",green:"สีเขียว",purple:"สีม่วง"};
 const KINDS=Object.keys(ANIMALS), HUES=Object.keys(COLORS), coin=()=>pick([0,1]), upTo=n=>[...Array(n).keys()];
@@ -56,19 +56,10 @@ function tinyBug(cells,i){const c=cells[i],k=pick(Object.keys(TINY).filter(t=>TI
 function tinyZoo(){const odd=()=>pick([0,0,0,1,2]),cells=upTo(9).map(()=>({animal:pick(KINDS),color:pick(HUES),hat:coin(),glasses:coin(),bow:coin(),wink:odd(),ear:odd(),bit:odd(),band:odd(),knot:odd()}));
  return {pic:{cells},bugs:shuffle(upTo(9)).slice(0,CARDS).map(i=>tinyBug(cells,i))}}
 
-// บั๊กพิมพ์ผิด: สลับสองตัวติดกัน หรือตกไปหนึ่งตัว
-const CHAR=15.6, textX=t=>100-t.length*CHAR/2;   // ความกว้างหนึ่งตัวอักษรของ IBM Plex Mono ขนาด 26
-// เพิ่มบรรทัดใหม่ได้ ยาวไม่เกิน 11 ตัวอักษร ยิ่งเยอะยิ่งเล่นได้หลายรอบก่อนจะวนกลับมาเจอของเดิม
-const LINES=['print("Hi")','print("OK")','print(name)','print(age)','print(x+1)','print(2*3)','input("?")','input("Go")','import math','import time','return x+y','return True',
- 'range(1,9)','range(100)','range(5,50)','len("cat")','len(names)','max(3,7,5)','min(8,2,6)','sum(marks)','sorted(abc)','abs(-25)','round(3.14)','int("42")','str(2026)','x = int(y)','map(int, s)','list("abc")','dict(a=1)',
- 'x = 10 + 5','score = 100','lives -= 1','level = 10','coins += 50','total += 1','speed = 20','timer = 60','hp = hp - 5','age = 15','age >= 18','cats = 9','price * 0.9','bug = None','color="red"','fruits[3]','"a" in word',
- 'while True:','if x > 10:','if key==13:','else: pass','for i in x:','def run():','def jump():','sleep(0.5)','data.sort()','game.over()','robot.go()','turn(90)','draw(star)','play(song)','click(x, y)','fix(bug)'];
-function typoBugs(t){const swaps=[],drops=[],x=textX(t),at=(i,n)=>[x+(i+n/2)*CHAR,115,n*CHAR/2+2.5,22];
- [...t].forEach((c,i)=>{const n=t[i+1];
-  if(/[a-z0-9]/.test(c)&&n&&/[a-z0-9]/.test(n)&&c!==n)swaps.push({text:t.slice(0,i)+n+c+t.slice(i+2),ring:at(i,2)});
-  if(c!==" "&&c!==n&&c!==t[i-1])drops.push({text:t.slice(0,i)+t.slice(i+1),ring:at(i,1)})});
- const a=shuffle(swaps),b=shuffle(drops);
- return [a[0],b[0],a[1]||b[2],b[1]].map(m=>({pic:{text:m.text,x},ring:[m.ring],fix:[m.text,t]}))}
+// บั๊กตัวปลอม: สัตว์ 9 ตัวสีเดียวกัน มีหนึ่งตัวกลายเป็นสัตว์ชนิดอื่น ทุกชนิดมีอยู่ในภาพแล้ว จึงหาตัวที่แปลกจากใบเดียวไม่ได้
+function fakeZoo(){const color=pick(HUES),cells=shuffle([...KINDS,pick(KINDS),pick(KINDS),pick(KINDS)]).map(animal=>({animal,color,hat:0,glasses:0}));
+ return {pic:{cells},bugs:shuffle(upTo(9)).slice(0,CARDS).map(i=>{const was=cells[i].animal,to=pick(KINDS.filter(k=>k!==was));
+  return {pic:{cells:replace(cells,i,{...cells[i],animal:to})},ring:[cellRing(i,9)],fix:[`animals[${i}] = ${to}`,`animals[${i}] = ${was}`]}})}}
 
 // บั๊กนับผิด: ผลไม้หายไปหรือเกินมาหนึ่งลูก
 const FRUITS={apple:"แอปเปิล",orange:"ส้ม",lemon:"เลมอน",plum:"ลูกพลัม",pear:"ลูกแพร์"};
@@ -97,7 +88,7 @@ const LEVELS=[
  {name:"บั๊กสลับที่",hint:"มีตัวไหนอยู่ผิดช่องไหม",time:4000,make(){const cells=crowd();return {pic:{cells},bugs:swapBugs(cells).slice(0,4)}}},
  {name:"บั๊กนับผิด",hint:"ผลไม้หายไปหรือเกินมาหนึ่งลูก",time:4500,make(){const pic={spots:shuffle(upTo(12)).slice(0,pick([6,7,8])).sort((a,b)=>a-b),fruit:pick(Object.keys(FRUITS))};return {pic,bugs:upTo(12).map(i=>countBug(pic,i))}}},
  {name:"บั๊กจุดเพี้ยน",hint:"มีหนึ่งจุดติดหรือดับผิดไหม",time:4500,make(){const pic={pixels:makePixels(),hue:pick(HUES)};return {pic,bugs:pixelBugs(pic)}}},
- {name:"บั๊กพิมพ์ผิด",hint:"เทียบทีละตัวอักษร นี่คือโค้ด Python จริง",time:5000,make(){const t=pick(LINES);return {pic:{text:t,x:textX(t)},bugs:typoBugs(t)}}},
+ {name:"บั๊กตัวปลอม",hint:"มีสัตว์ตัวไหนกลายเป็นตัวอื่นไหม",time:5000,make:fakeZoo},
  {name:"บั๊กหลงทาง",hint:"ลูกศร 16 อัน มีอันไหนกลับหัวไหม",time:5000,make:waysLevel(16)},
  {name:"บั๊กรวมมิตร",hint:"สัตว์ 9 ตัว ดูให้ครบทุกตัว",time:5500,make:zoo},
  {name:"บั๊กจิ๋ว",hint:"จุดที่ผิดเล็กมาก ดูให้ดีทุกตัว",time:9000,reveal:2200,make:tinyZoo}];
@@ -105,7 +96,7 @@ const LEVELS=[
 // ทั้งเกมมีบั๊ก 32 ใบกับใบหลอก (เหมือนต้นฉบับ) 8 ใบเท่ากันทุกคน คะแนนเต็มจึงเท่ากัน แต่แต่ละด่านมีใบหลอก 0 ถึง 2 ใบ เดาจากจำนวนไม่ได้
 const bugCounts=()=>shuffle([4,4,4,3,3,3,3,3,3,2]);
 // ไม่ให้รูปซ้ำ: ในเกมเดียวกันห้ามหน้าตาคล้ายกัน (looks) และข้ามรอบห้ามเป็นรูปเดิม (seen จำไว้ในเครื่อง) ถ้ารูปหมดจริง ๆ จะหยิบรูปที่ไม่ได้เจอนานที่สุด
-const looks=pic=>pic.text||(pic.fruit?`fruit ${pic.fruit}`:pic.arrows?`arrows ${pic.arrows.length} ${pic.hue}`:pic.pixels?`pixels ${pic.hue}`:pic.cells.length===1?`${pic.cells[0].animal} ${pic.cells[0].color}`:JSON.stringify(pic.cells));
+const looks=pic=>pic.fruit?`fruit ${pic.fruit}`:pic.arrows?`arrows ${pic.arrows.length} ${pic.hue}`:pic.pixels?`pixels ${pic.hue}`:pic.cells.length===1?`${pic.cells[0].animal} ${pic.cells[0].color}`:JSON.stringify(pic.cells);
 const sign=pic=>{let h=5381;for(const c of JSON.stringify(pic))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 const SEEN="bug-game-seen", KEEP=3000;
 let seen=null;
@@ -157,25 +148,21 @@ function animal({animal:a,color,hat,glasses,bow,wink,ear,bit,band,knot}){
  ${bow?`<path d="M100 203 L62 184 Q54 203 62 222Z M100 203 L138 184 Q146 203 138 222Z" fill="${N}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="203" r="10" fill="${knot?"#fff":N}" stroke="#fff" stroke-width="4"/>`:""}
  ${hat?`<g transform="rotate(-4 100 90)"><rect x="71" y="34" width="58" height="58" rx="8" fill="${N}"/>${band?"":`<rect x="71" y="70" width="58" height="12" fill="#fff"/>`}<rect x="54" y="82" width="92" height="13" rx="6.5" fill="${N}"/></g>`:""}`}
 const safe=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const describe=pic=>pic.text||(pic.fruit?`${FRUITS[pic.fruit]} ${pic.spots.length} ลูก`:pic.arrows?`ลูกศร ${pic.arrows.map(w=>WAY_NAMES[w]).join(" ")}`:pic.pixels?`ภาพจุด ${pic.pixels.join("")}`
- :pic.cells.map(c=>ANIMALS[c.animal]+COLORS[c.color]+(c.hat?" ใส่หมวก":"")+(c.glasses?" ใส่แว่น":"")+(c.bow?" ผูกโบว์":"")).join(", "));
+const describe=pic=>pic.fruit?`${FRUITS[pic.fruit]} ${pic.spots.length} ลูก`:pic.arrows?`ลูกศร ${pic.arrows.map(w=>WAY_NAMES[w]).join(" ")}`:pic.pixels?`ภาพจุด ${pic.pixels.join("")}`
+ :pic.cells.map(c=>ANIMALS[c.animal]+COLORS[c.color]+(c.hat?" ใส่หมวก":"")+(c.glasses?" ใส่แว่น":"")+(c.bow?" ผูกโบว์":"")).join(", ");
 function drawPic(pic){
- if(pic.text)return `<rect x="6" y="64" width="188" height="100" rx="16" fill="#121B3A"/><text class="mono" x="${pic.x}" y="123">${safe(pic.text)}</text>`;
  if(pic.fruit)return pic.spots.map(i=>`<g transform="translate(${spotAt(i).join(" ")})">${FRUIT[pic.fruit]}</g>`).join("");
  if(pic.arrows)return pic.arrows.map((w,i)=>{const [x,y,r]=arrowAt(i,pic.arrows.length);return `<g transform="translate(${x} ${y}) rotate(${90*w}) scale(${r/46})"><path d="M0 34 V-24 M-22 -6 L0 -30 L22 -6" fill="none" stroke="${FUR[pic.hue][1]}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>`}).join("");
  if(pic.pixels)return pic.pixels.map((on,i)=>{const [x,y]=pixelAt(i);return `<rect x="${x-16.5}" y="${y-16.5}" width="33" height="33" rx="6" fill="${on?FUR[pic.hue][0]:"#E6EAF4"}"/>`}).join("");
  return pic.cells.length===1?animal(pic.cells[0]):pic.cells.map((c,i)=>{const [x,y,w,h]=cellBox(i,pic.cells.length);return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 200 228">${animal(c)}</svg>`}).join("")}
-// โค้ดใช้กรอบเหลืองพอดีตัวอักษร วงใหญ่จะทับตัวข้าง ๆ จนอ่านไม่ออก
-const drawBox=([x,y,rx,ry])=>`<rect x="${x-rx}" y="${y-ry}" width="${2*rx}" height="${2*ry}" rx="6" fill="none" stroke="#FFC61A" stroke-width="3.5"/>`;
 const drawRing=([x,y,rx,ry])=>`<g fill="none"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="#fff" stroke-width="11"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="#121B3A" stroke-width="5"/></g>`;
 // วงที่มีค่าที่ห้าเป็นแว่นขยาย ส่องจุดนั้นของภาพ
 let lenses=0;
 const drawLens=(pic,[cx,cy,r,,[x,y]])=>{const id=`lens${lenses++}`;return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#${id})"><rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" fill="#fff"/><g transform="translate(${cx} ${cy}) scale(2.8) translate(${-x} ${-y})">${drawPic(pic)}</g></g>`};
 // mark = เครื่องหมายถูกหรือผิด แตะผิดวางตรงที่แตะ แตะถูกวางที่ขอบวง จะได้ไม่บังจุดที่ผิด
 const drawMark=m=>m?`<g transform="translate(${m.x} ${m.y}) scale(${m.k||1})"><circle r="15" fill="${m.ok?"#0F7B4F":"#C52E24"}" stroke="#fff" stroke-width="4"/><path d="${m.ok?"M-7 0 L-2 6 L8 -6":"M-6 -6 L6 6 M6 -6 L-6 6"}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>`:"";
-// กรอบของโค้ดแคบกว่าเครื่องหมาย จึงยกขึ้นเหนือตัวอักษร
-const atEdge=(rings,{x,y})=>{const far=([cx,cy])=>Math.hypot(cx-x,cy-y),[cx,cy,rx,ry]=[...rings].sort((a,b)=>far(a)-far(b))[0];return {x:Math.min(185,cx+rx*.75),y:Math.max(15,cy-ry*(rx<20?1.3:.75)),k:rx<35?.7:1}};
-const cardSVG=(pic,ring=[],mark=null)=>`<svg viewBox="0 0 200 228" role="img" aria-label="${safe(describe(pic))}">${drawPic(pic)}${ring.map(r=>pic.text?drawBox(r):(r[4]?drawLens(pic,r):"")+drawRing(r)).join("")}${drawMark(mark)}</svg>`;
+const atEdge=(rings,{x,y})=>{const far=([cx,cy])=>Math.hypot(cx-x,cy-y),[cx,cy,rx,ry]=[...rings].sort((a,b)=>far(a)-far(b))[0];return {x:Math.min(185,cx+rx*.75),y:Math.max(15,cy-ry*.75),k:rx<35?.7:1}};
+const cardSVG=(pic,ring=[],mark=null)=>`<svg viewBox="0 0 200 228" role="img" aria-label="${safe(describe(pic))}">${drawPic(pic)}${ring.map(r=>(r[4]?drawLens(pic,r):"")+drawRing(r)).join("")}${drawMark(mark)}</svg>`;
 const cardHTML=(inner,tag="",stamp="",cls="")=>`<div class="card ${cls}">${inner}${tag?`<span class="tag">${tag}</span>`:""}${stamp}</div>`;
 const STAMP={true:'<span class="stamp yes">บั๊กอยู่ตรงนี้</span>',false:'<span class="stamp no">เหมือนกัน ไม่มีบั๊ก</span>'};
 
