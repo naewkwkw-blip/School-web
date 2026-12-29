@@ -274,10 +274,10 @@ progress::-moz-progress-bar { background: var(--navy); }
 .waiters small { display: block; color: var(--muted); font-size: 15px; }
 .waiters .is-ready { background: #E4F5EC; }
 .waiters .is-ready small { color: #0F6B45; }
-.fold { padding: 0; }
-.fold form { padding: 0 18px 18px; }
+
 .game-round { padding: 14px 0; border-top: 1px solid var(--line); }
-.game-round h4 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.game-round header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.game-round h4 { margin: 0; font-size: 18px; font-weight: 600; }
 .game-round small { margin-left: 10px; color: var(--muted); font-size: 15px; font-weight: 400; }
 .game-round ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 4px 24px; }
 .game-round li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; overflow-wrap: anywhere; }

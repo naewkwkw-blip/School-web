@@ -10,9 +10,8 @@ const showError = (id, text) => { $(id).textContent = text || ''; $(id).hidden =
 const online = globalThis.scoreCloud;
 document.title = online ? 'เช็คคะแนน บนเว็บ' : 'เช็คคะแนน ในเครื่อง';   // สองที่หน้าตาเหมือนกันแต่คนละรหัส คนละคะแนน
 if (online) {
-  for (const id of ['#settings', '#alerts', '#bell']) $(id).hidden = true;
-  $('#tab-settings').remove(); $('#password').className = ''; $('#password h3').remove();
-  $('#p-days').append(h('details', { class: 'card fold' }, h('summary', null, 'เปลี่ยนรหัสผ่านทีมงาน'), $('#password')));
+  $('#bell').hidden = true;
+  $('#tab-settings').remove();
   $('.top .brand').href = '#game'; $('#game-open').href = online.game;
 }
 
@@ -99,13 +98,17 @@ const GROUPS_KEPT = 5;
 const shownGroups = () => { const newest = games.rounds.length ? games.rounds[0].no : 1; return games.rounds.filter(g => g.no > newest - 1 - (newest - 1) % GROUPS_KEPT); };
 
 // กดครั้งแรกถาม กดซ้ำภายใน 4 วินาทีจึงลบ จำไว้นอกปุ่มเพราะรายการวาดใหม่ทุกครั้งที่คะแนนขยับ
-function deleteButton(p) {
-  return h('button', { type: 'button', class: 'link', 'data-key': 'del-' + p.key, 'aria-label': 'ลบ ' + p.name, onclick: async () => {
-    if (gameArmed !== p.key) { gameArmed = p.key; paintScores(); setTimeout(() => { if (gameArmed === p.key) { gameArmed = ''; paintScores(); } }, 4000); return; }
+function removeButton(id, name, plays, text, sure) {
+  return h('button', { type: 'button', class: 'link', 'data-key': 'del-' + id, 'aria-label': 'ลบ ' + name, onclick: async () => {
+    if (gameArmed !== id) { gameArmed = id; paintScores(); setTimeout(() => { if (gameArmed === id) { gameArmed = ''; paintScores(); } }, 4000); return; }
     gameArmed = '';
-    try { await api('admin/games/delete', { key: p.key }); toast('ลบ ' + p.name + ' แล้ว'); day = null; await loadGames(); } catch (e) { fail(e); }
-  } }, gameArmed === p.key ? 'กดอีกครั้งเพื่อลบ' : 'ลบ');
+    const failed = (await Promise.allSettled(plays.map(p => api('admin/games/delete', { key: p.key })))).find(r => r.reason && (plays.length === 1 || r.reason.status !== 404));   // 404 = คนนั้นถูกลบไปก่อนแล้ว
+    if (failed) fail(failed.reason); else toast('ลบ ' + name + ' แล้ว');
+    day = null; await loadGames();
+  } }, gameArmed === id ? sure : text);
 }
+const deleteButton = p => removeButton(p.key, p.name, [p], 'ลบ', 'กดอีกครั้งเพื่อลบ');
+const deleteGroup = g => removeButton('group-' + g.no + '-' + g.startedAt, 'กลุ่มที่ ' + g.no, g.plays, 'ลบทั้งกลุ่ม', `กดอีกครั้งเพื่อลบทั้ง ${g.plays.length} คน`);
 function playerTile(g, p) {
   const level = Math.min(10, Math.floor(p.card / 4) + 1), playing = g.plays.some(x => x.status === 'playing');
   return h('li', { class: 'is-' + p.status + (isTop(g, p) ? ' is-best' : '') },
@@ -116,7 +119,7 @@ function playerTile(g, p) {
     deleteButton(p), h('progress', { max: games.cards, value: p.card, 'aria-label': 'เล่นไปแล้ว' }));
 }
 const roundList = groups => groups.map(g => h('section', { class: 'game-round' },
-  h('h4', null, 'กลุ่มที่ ' + g.no, h('small', null, clock(g.startedAt))),
+  h('header', null, h('h4', null, 'กลุ่มที่ ' + g.no, h('small', null, clock(g.startedAt))), deleteGroup(g)),
   h('ol', null, g.plays.map(p => h('li', { class: isTop(g, p) ? 'is-best' : '' }, skinBox(p, isTop(g, p) ? 'party' : 'idle'), h('span', null, p.name, p.status === 'done' ? null : h('small', null, p.status === 'playing' ? 'กำลังเล่น' : 'เล่นไม่จบ')), h('b', { class: 'mono' }, p.score), deleteButton(p))))));
 function paintScores() { if (games) paintGames(); if (day) paintDay(); }
 function paintDay() {

@@ -159,11 +159,7 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
     "admin/status": async () => ({ loggedIn: !!(team.live || await team.renew()) }),
     "admin/login": async ({ password }) => { await login(password, "รหัสผ่านไม่ถูกต้อง"); },
     "admin/logout": async () => team.leave(),
-    "admin/password": async ({ current, password }) => {
-      if (password.length < 8) throw problem(400, "รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัว");
-      const who = await login(current, "รหัสผ่านเดิมไม่ถูกต้อง");
-      await team.enter("update", { idToken: who.token, password });
-    },
+
     "admin/state": async () => { skew = await db(await staff(), "clock", STAMP) - Date.now(); return { settings: { clubName: CLUB }, notices: [], urls: [] }; },
     "admin/games": async (_, query) => {
       const who = await staff(), t = today(), asked = query.get("date"), date = /^\d{4}-\d\d-\d\d$/.test(asked) ? asked : t;
