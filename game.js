@@ -316,26 +316,36 @@ $("setupForm").addEventListener("submit",e=>{e.preventDefault();const name=$("ni
 function how(){stop();show("how");const cells=[{animal:"rabbit",color:"yellow",hat:0,glasses:1}],card=pic=>cardHTML(cardSVG(pic));
  const bug=wearBug(cells,0,"hat");$("howBug").innerHTML=card({cells})+cardHTML(cardSVG(bug.pic,bug.ring)+FINGER);$("howSame").innerHTML=card({cells})+card({cells});$("go").focus({preventScroll:true})}
 
-// ---------- ห้องรอ: ทีมงานกดเริ่มจากหลังบ้าน เกมจึงเริ่มพร้อมกันทุกเครื่อง ปุ่มพร้อมบอกให้ทีมงานเห็นว่าใครพร้อมแล้ว ----------
+// ---------- ห้องรอ: มีตั้งแต่ 2 คนและกดพร้อมครบแล้วเริ่มพร้อมกันทุกเครื่อง อยากเล่นคนเดียวมีปุ่มแยก (playSolo) ----------
+// พร้อมกันแล้ว 2 คนขึ้นไปแต่บางคนไม่กด รอ 20 วินาทีแล้วเริ่มโดยไม่มีคนนั้น คนที่ยังไม่กดอยู่ในห้องต่อ
 // ใครปิดหน้าหรือล็อกจอไปเกิน 12 วินาทีจะหลุดจากห้องเอง
-let seat=null, seated=[], seatsShown="", facesShown=[];
+let seat=null, seated=[], roomState={}, seatsShown="", facesShown=[];   // roomState = {going:เพื่อนกำลังนับถอยหลัง, nextIn:อีกกี่มิลลิวินาทีจะเริ่มเอง}
 const roomSend=(what,body)=>globalThis.scoreCloud?scoreCloud[what](body):post("/api/game/"+what,body);
 function quitRoom(){if(!seat)return;const {key}=seat;seat=null;roomSend("leave",{key}).catch(()=>{})}
 function enterRoom(){if(!ONLINE)return startGame();
- stop();setScene(0);show("wait");seat={key:newId(),ready:false};$("count").hidden=true;seatsShown="";facesShown=[];
+ stop();setScene(0);show("wait");seat={key:newId(),ready:false};$("count").hidden=true;$("ready").disabled=$("solo").disabled=false;roomState={};seatsShown="";facesShown=[];
  drawRoom([{name:me.name,skin:me.skin,ready:false,me:true}]);begin(waiting)}
+// ออกจากห้องทันทีแล้วได้กลุ่มของตัวเอง ส่งไม่ได้เพราะเน็ตหลุดก็ยังเล่นได้ คะแนนตามไปทีหลัง
+function playSolo(){const key=newId();playTap();stop();$("ready").disabled=$("solo").disabled=true;begin(async t=>{
+ for(let n=0;n<4;n++){let r=null;try{const res=await roomSend("solo",{key,name:me.name,skin:me.skin});if(res.ok)r=await res.json()}catch{}
+  if(t!==run)throw STOP;
+  if(!r||r.waitIn===null)break;
+  await countdown(t,performance.now()+r.waitIn)}
+ startGame(key)})}
 async function waiting(t){const mine=seat;let fails=0;
  for(;;){await onScreen();if(t!==run)throw STOP;
   let r=null;try{const res=await roomSend("room",{key:mine.key,name:me.name,skin:me.skin,ready:mine.ready});if(res.ok)r=await res.json()}catch{}
   if(t!==run){roomSend("leave",{key:mine.key}).catch(()=>{});throw STOP}   // กดออกระหว่างส่ง ต้องลบที่นั่งซ้ำอีกครั้ง
+  if(r)roomState=r;
   if(r&&r.startIn!==null){drawRoom(r.players);await countdown(t,performance.now()+r.startIn);return startGame()}
   if(r){fails=0;drawRoom(r.players)}else if(++fails>1)drawRoom(null);
   await wait(t,seated.length>15?1500:1000)}}   // คนเยอะถามห่างขึ้น ยังทันนับถอยหลัง 5 วินาที
 async function countdown(t,at){$("count").hidden=false;
  for(let left;(left=at-performance.now())>0;){$("countNumber").textContent=Math.ceil(left/1000);playTick();await wait(t,left%1000||1000)}}
-function drawRoom(players){const lost=!players;if(players)seated=players;const n=seated.length,ok=seated.filter(p=>p.ready).length,ready=seat.ready;
- $("ready").setAttribute("aria-pressed",ready);$("ready").textContent=ready?"พร้อมแล้ว แตะเพื่อยกเลิก":"พร้อม!";$("solo").hidden=!lost;
- const note=lost?"เชื่อมต่อไม่ได้ กำลังลองใหม่":`ในห้อง ${n} คน พร้อมแล้ว ${ok} คน`;if($("waitNote").textContent!==note)$("waitNote").textContent=note;
+function drawRoom(players){const lost=!players;if(players)seated=players;const n=seated.length,ok=seated.filter(p=>p.ready).length,ready=seat.ready,{going,nextIn}=roomState,left=Math.ceil(nextIn/1000);
+ $("ready").setAttribute("aria-pressed",ready);$("ready").textContent=ready?"พร้อมแล้ว แตะเพื่อยกเลิก":"พร้อม!";
+ const note=lost?"เชื่อมต่อไม่ได้ กำลังลองใหม่":n===1?"ตอนนี้มีคุณคนเดียวในห้อง":`ในห้อง ${n} คน พร้อมแล้ว ${ok} คน`;if($("waitNote").firstChild.textContent!==note)$("waitNote").firstChild.textContent=note;
+ const more=lost?"":n===1?(ready?"รอเพื่อนเข้าห้อง":""):going?(ready?"":"เพื่อนกำลังจะเริ่ม กดพร้อมตอนนี้ยังทัน"):left>0?(ok===n?`กลุ่มก่อนหน้าเพิ่งเริ่ม รออีก ${left} วินาที`:`${ready?"เริ่มเองใน":"เพื่อนจะเริ่มใน"} ${left} วินาที`):"";$("waitNote").lastChild.textContent=more;
  const text=JSON.stringify(seated);if(text===seatsShown)return;seatsShown=text;
  const face=p=>p.skin+p.name,before=facesShown;facesShown=seated.map(face);   // ขยับเฉพาะคนที่เพิ่งเข้ามา
  $("seats").className=n>12?"many crowd":n>4?"many":"";
@@ -352,9 +362,9 @@ const drawOriginal=(pic,ring,mark,cls)=>$("original").innerHTML=cardHTML(cardSVG
 const drawCard=(inner,stamp,cls)=>$("card").innerHTML=cardHTML(inner,"ใบที่ได้",stamp,cls);
 const back=text=>`<b>${text}</b>`;
 function timer(ms){const bar=$("time");bar.getAnimations().forEach(a=>a.cancel());if(ms)bar.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:ms,fill:"forwards"})}
-function startGame(){stop();score=0;rights=0;const counts=bugCounts();
+function startGame(key=newId()){stop();score=0;rights=0;const counts=bugCounts();
  const used=new Set();stages=LEVELS.map((L,i)=>makeDeck(L,counts[i],used));remember();
- show("play");$("myName").textContent=me.name;mood("idle");game={key:lastKey=newId(),card:0};$("rank").textContent="";report("playing");begin(play)}
+ show("play");$("myName").textContent=me.name;mood("idle");game={key:lastKey=key,card:0};$("rank").textContent="";report("playing");begin(play)}
 // โชว์ต้นฉบับพร้อมนับถอยหลังบนใบที่ได้
 async function memorise(t,pic){drawOriginal(pic);mood("idle","ดูต้นฉบับให้ดี");timer(0);
  for(let left=READ;left>0;left--){drawCard(back(left),"","back");if(left<READ)playTick();await wait(t,1000)}}
@@ -396,6 +406,6 @@ function finish(){const total=LEVELS.length*CARDS;show("end");boardShown="";boar
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
 $("enter").onclick=setup;$("go").onclick=enterRoom;$("again").onclick=enterRoom;$("change").onclick=setup;$("leave").onclick=leave;$("home").onclick=home;
 $("boardMore").onclick=()=>{boardAll=!boardAll;boardFold($("board").children.length)};
-$("ready").onclick=toggleReady;$("solo").onclick=startGame;$("quit").onclick=home;
+$("ready").onclick=toggleReady;$("solo").onclick=playSolo;$("quit").onclick=home;
 $("duo").addEventListener("pointerdown",tapAt);$("duo").addEventListener("contextmenu",e=>e.preventDefault());
 show("cover");flush();

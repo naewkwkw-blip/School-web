@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F5FB0">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="game.css?v=1fc37d5f">
+<link rel="stylesheet" href="game.css?v=4fe4a182">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -42,11 +42,11 @@
  </section>
 
  <section id="wait" hidden>
-  <header><div class="panel"><h2>รอทีมงานกดเริ่ม</h2><p><span>กดพร้อมไว้ได้เลย</span> <span>แล้วทุกคนเริ่มพร้อมกัน</span></p></div><div class="tools"><button class="btn quiet" id="quit">ออก</button><button class="btn quiet music"></button></div></header>
-  <p id="waitNote" role="status"></p>
+  <header><div class="panel"><h2>ห้องรอ</h2><p><span>มาหลายคน รอครบแล้วกดพร้อม</span> <span>หรือเริ่มเล่นคนเดียวได้เลย</span></p></div><div class="tools"><button class="btn quiet" id="quit">ออก</button><button class="btn quiet music"></button></div></header>
+  <p id="waitNote" role="status"><span></span><span aria-hidden="true"></span></p>
   <ul id="seats"></ul>
-  <div class="foot"><button class="btn main" id="ready" aria-pressed="false"></button><button class="btn quiet" id="solo" hidden>เล่นคนเดียว ไม่รอ</button></div>
-  <div id="count" role="status" hidden><p>เริ่มพร้อมกันใน</p><b id="countNumber"></b></div>
+  <div class="foot"><button class="btn main" id="ready" aria-pressed="false"></button><button class="btn" id="solo">เริ่มเล่นคนเดียว</button></div>
+  <div id="count" role="status" hidden><p>เริ่มใน</p><b id="countNumber"></b></div>
  </section>
 
  <section id="play" hidden>
@@ -64,9 +64,9 @@
  </section>
  <div class="sr" id="live" aria-live="polite"></div>
 </main>
-<script src="online.js?v=1fc37d5f"></script>
-<script src="skins.js?v=1fc37d5f"></script>
-<script src="scenes.js?v=1fc37d5f"></script>
-<script src="game.js?v=1fc37d5f"></script>
+<script src="online.js?v=4fe4a182"></script>
+<script src="skins.js?v=4fe4a182"></script>
+<script src="scenes.js?v=4fe4a182"></script>
+<script src="game.js?v=4fe4a182"></script>
 </body>
 </html>

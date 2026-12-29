@@ -115,7 +115,9 @@ legend{float:left;width:100%;font-size:1.15rem;padding:0 4px 8px;font-weight:500
 #wait .foot{z-index:1}
 @media(max-width:350px){#seats.many li{grid-template-columns:2.1rem minmax(0,1fr);gap:0 5px;padding:4px}#seats.many b{font-size:1rem}#seats.many small{font-size:.9rem}}
 #waitNote{align-self:center;text-align:center;font-size:1.2rem;font-weight:600;padding:4px 18px;border-radius:18px;background:var(--shade)}
+#waitNote span{display:block}#waitNote span:empty{display:none}#waitNote span+span{color:var(--yellow)}
 #wait .foot{position:sticky;bottom:0;padding:4px 0}
+#solo{flex:1 1 13rem;max-width:26rem}#wait .foot .btn:disabled{opacity:.6}
 #ready[aria-pressed=true]{background:#DDF3E7;color:var(--ok)}
 #count{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;background:rgba(10,18,56,.78)}
 #count p{font-size:clamp(1.4rem,5vw,2.4rem);font-weight:600}
@@ -219,7 +221,7 @@ legend{float:left;width:100%;font-size:1.15rem;padding:0 4px 8px;font-weight:500
  #seats.crowd li{width:min(calc(20% - 5px),10rem)}
  #seats.many{gap:6px}#seats.many:not(.crowd) li{width:min(calc(25% - 5px),11rem);grid-template-columns:2.4rem minmax(0,1fr);padding:3px 6px}
  #wait{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 16px}#wait header,#seats{grid-column:1/-1}
- #wait .tools{flex-direction:row}#wait .panel{padding:5px 18px 6px}#wait .panel h2{font-size:1.2rem}#waitNote{grid-area:3/1;position:sticky;bottom:14px;z-index:1;background:rgba(10,18,56,.92)}#wait .foot{grid-area:3/2}
+ #wait .tools{flex-direction:row}#wait .panel{padding:5px 18px 6px}#wait .panel h2{font-size:1.2rem}#waitNote{grid-area:3/1;position:sticky;bottom:14px;z-index:1;background:rgba(10,18,56,.92)}#wait .foot{grid-area:3/2;flex-wrap:nowrap}#wait .foot .btn{flex:1 1 0;padding:4px 12px;font-size:1.05rem}
  #how{gap:8px}.rule{padding:8px 12px;gap:6px;font-size:1rem}.rule b{font-size:1.1rem}.rule .card{width:min(14vw,24vh)}
  #play{grid-template-columns:minmax(200px,30vw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 16px}
  #play header{grid-column:1}#leave{padding:2px 12px}#info{padding:6px 12px}#info h2{font-size:1.15rem}#info #hint{font-size:1rem;line-height:1.35}

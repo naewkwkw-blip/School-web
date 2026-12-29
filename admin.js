@@ -96,7 +96,7 @@ const isTop = (g, p) => rankOf(g, p) === 1;
 
 // มีกลุ่มเก่าครบ 5 กลุ่มแล้วกลุ่มใหม่มา 5 กลุ่มนั้นจะหายจากหน้านี้ แล้วเริ่มนับชุดใหม่ (1-5, 6-10, ...) แท็บคะแนนตามวันยังดูได้ครบทุกกลุ่ม
 const GROUPS_KEPT = 5;
-const shownGroups = () => { const newest = games.rounds.length ? games.rounds[0].no : 1; return games.rounds.filter(g => g.no > newest - 1 - (newest - 1) % GROUPS_KEPT); };
+const shownGroups = () => { const newest = games.rounds.length ? games.rounds[0].no : 1; return games.rounds.filter(g => g.no > newest - 1 - (newest - 1) % GROUPS_KEPT || g.plays.some(p => p.status === 'playing')); };   // ยังมีคนเล่นอยู่ รอให้จบก่อน
 
 // กดครั้งแรกถาม กดซ้ำภายใน 4 วินาทีจึงลบ จำไว้นอกปุ่มเพราะรายการวาดใหม่ทุกครั้งที่คะแนนขยับ
 function removeButton(id, name, plays, text, sure) {
@@ -134,26 +134,17 @@ function paintGames() {
   $('#game-qr').hidden = !(qrOpen === null ? !open : qrOpen);
   $('#game-qr-toggle').textContent = $('#game-qr').hidden ? 'แสดง QR' : 'ซ่อน QR';
   if (!changed('games', [games, gameArmed])) return;
-  // กดเริ่มหนึ่งครั้งเปิดหนึ่งกลุ่ม ปุ่มจึงบอกเลขกลุ่มที่กำลังจะเริ่ม
-  const waiting = games.room || [], upcoming = open ? open.no + 1 : next;
+  const waiting = games.room || [];
   repaint($('#game-wait'), h('section', { class: 'card' },
-    h('div', { class: 'round-head' }, h('h3', null, 'ห้องรอ'), h('p', null, waiting.length ? `${waiting.length} คน พร้อมแล้ว ${waiting.filter(p => p.ready).length} คน` : 'ยังไม่มีใครเข้ามา'),
-      h('button', { type: 'button', class: 'btn', 'data-key': 'start', disabled: games.starting || !waiting.length, onclick: () => startNow(waiting.length) }, games.starting ? 'กำลังเริ่ม…' : 'เริ่มเกมกลุ่มที่ ' + upcoming)),
+    h('div', { class: 'round-head' }, h('h3', null, 'ห้องรอ'), h('p', null, waiting.length ? `${waiting.length} คน พร้อมแล้ว ${waiting.filter(p => p.ready).length} คน` : 'ยังไม่มีใครเข้ามา')),
     waiting.length ? h('ol', { class: waiting.length > 12 ? 'waiters many' : 'waiters' }, waiting.map(p => h('li', { class: p.ready ? 'is-ready' : '' }, skinBox(p, p.ready ? 'happy' : 'idle'), h('span', null, p.name, h('small', null, p.ready ? 'พร้อมแล้ว' : 'ยังไม่กดพร้อม'))))) : null));
   repaint($('#game-now'), ...(open ? [h('section', { class: 'card' },
     h('div', { class: 'round-head' }, h('h3', null, 'กลุ่มที่ ' + open.no), h('p', null, `${open.plays.length} คน เล่นจบแล้ว ${open.plays.filter(p => p.status === 'done').length} คน`),
       h('button', { type: 'button', class: 'btn small', 'data-key': 'end', onclick: () => endRound(open) }, 'จบกลุ่มนี้')),
     h('ol', { class: open.plays.length > 6 ? 'scores many' : 'scores' }, open.plays.map(p => playerTile(open, p))))]
-    : [h('p', { class: 'card' }, `ให้ผู้เล่นสแกน QR เข้าห้องรอ มากันครบแล้วกดเริ่มเกม คะแนนของกลุ่มที่ ${next} จะขึ้นที่นี่`)]));
+    : [h('p', { class: 'card' }, `ให้ผู้เล่นสแกน QR แล้วเริ่มเกมเองได้เลย คะแนนของกลุ่มที่ ${next} จะขึ้นที่นี่`)]));
   $('#game-rounds').hidden = !past.length;
   repaint($('#game-rounds'), h('h3', null, 'กลุ่มก่อนหน้า'), ...roundList(past));
-}
-let startBusy = false;
-async function startNow(people) {
-  if (startBusy) return;
-  startBusy = true;
-  try { await api('admin/games/start', {}); toast(`เริ่มเกมให้ ${people} คนแล้ว`, 'กำลังนับถอยหลัง 5 วินาทีบนมือถือทุกเครื่อง'); await loadGames(); } catch (e) { fail(e); }
-  finally { startBusy = false; }
 }
 async function endRound(g) {
   try { await api('admin/games/end', { no: g.no }); toast('จบกลุ่มที่ ' + g.no + ' แล้ว', 'คนที่เริ่มเล่นต่อจากนี้จะเข้ากลุ่มที่ ' + (g.no + 1)); qrOpen = null; await loadGames(); } catch (e) { fail(e); }
