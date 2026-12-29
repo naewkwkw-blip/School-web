@@ -261,6 +261,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .scores b { font-size: 48px; font-weight: 400; line-height: 1.2; letter-spacing: -.03em; }
 .scores p { grid-column: 2; align-self: start; color: var(--muted); }
 .scores em { padding: 0 12px; border-radius: 10px; background: var(--navy); color: #fff; font-style: normal; font-weight: 600; font-size: 15px; }
+.scores .rank-2, .scores .rank-3 { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
 .scores .link { justify-self: end; }
 /* กลุ่มใหญ่ (ถึง 10 คน) ย่อป้ายให้เห็นครบในจอเดียว */
 .page.narrow:has(.scores.many) { max-width: 1320px; }
@@ -269,6 +270,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .scores.many strong { font-size: 18px; }
 .scores.many b { font-size: 32px; }
 .scores.many p { font-size: 15px; }
+.scores.many em { padding: 0 8px; }
 .scores.many .link { min-height: 32px; }
 .scores .is-best { border-color: var(--navy); background: #fff6d6; }
 .scores .is-left { background: var(--pale); }

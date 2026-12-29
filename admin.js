@@ -92,6 +92,7 @@ let games = null, day = null, gameBusy = false, gameArmed = '', qrOpen = null;  
 const clock = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
 const skinBox = (p, face) => { const el = h('span', { class: 'skin' }); el.innerHTML = skinSVG(p.skin, face); return el; };
 const isTop = (g, p) => p.score > 0 && p.score === g.plays[0].score;
+const rankOf = (g, p) => p.score > 0 ? 1 + g.plays.filter(x => x.score > p.score).length : 0;   // คะแนนเท่ากันได้อันดับเดียวกัน เหมือนหน้าจบเกม
 
 // มีกลุ่มเก่าครบ 5 กลุ่มแล้วกลุ่มใหม่มา 5 กลุ่มนั้นจะหายจากหน้านี้ แล้วเริ่มนับชุดใหม่ (1-5, 6-10, ...) แท็บคะแนนตามวันยังดูได้ครบทุกกลุ่ม
 const GROUPS_KEPT = 5;
@@ -110,10 +111,10 @@ function removeButton(id, name, plays, text, sure) {
 const deleteButton = p => removeButton(p.key, p.name, [p], 'ลบ', 'กดอีกครั้งเพื่อลบ');
 const deleteGroup = g => removeButton('group-' + g.no + '-' + g.startedAt, 'กลุ่มที่ ' + g.no, g.plays, 'ลบทั้งกลุ่ม', `กดอีกครั้งเพื่อลบทั้ง ${g.plays.length} คน`);
 function playerTile(g, p) {
-  const level = Math.min(10, Math.floor(p.card / 4) + 1), playing = g.plays.some(x => x.status === 'playing');
+  const level = Math.min(10, Math.floor(p.card / 4) + 1), rank = rankOf(g, p);
   return h('li', { class: 'is-' + p.status + (isTop(g, p) ? ' is-best' : '') },
     skinBox(p, isTop(g, p) ? 'party' : p.status === 'left' ? 'oops' : 'idle'),
-    h('div', null, h('strong', null, p.name), isTop(g, p) ? h('em', null, playing ? 'นำอยู่' : 'ชนะ') : null),
+    h('div', null, h('strong', null, p.name), rank >= 1 && rank <= 3 ? h('em', { class: 'rank-' + rank }, 'อันดับ ' + rank) : null),
     h('b', { class: 'mono' }, p.score),
     h('p', null, p.status === 'done' ? `จบแล้ว ถูก ${p.right} ใบ` : p.status === 'left' ? `ออกกลางคันที่ด่าน ${level}` : `ด่าน ${level} จาก 10`),
     deleteButton(p), h('progress', { max: games.cards, value: p.card, 'aria-label': 'เล่นไปแล้ว' }));
