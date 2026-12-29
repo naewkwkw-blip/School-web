@@ -293,7 +293,8 @@ async function loadBoard(){if(screen!=="end"||!ONLINE||document.hidden||Date.now
  try{const res=await(globalThis.scoreCloud?scoreCloud.board(key):fetch(`/api/game/board?key=${key}`,{headers:{"X-Device":device}}));if(!res.ok||key!==lastKey||screen!=="end")return;const b=await res.json();boardNext=Date.now()+(!b.players.some(p=>p.status==="playing")?15000:b.players.length>15?5000:0);drawBoard(b)}catch{}}
 setInterval(loadBoard,2000);
 function drawBoard({round,players}){const text=JSON.stringify([round,players]);if(text===boardShown)return;boardShown=text;
- const place=p=>1+players.filter(x=>x.score>p.score).length,mine=players.find(p=>p.me),busy=players.filter(p=>p.status==="playing").length;
+ // รายชื่อเรียงมาแล้ว อันดับไม่ซ้ำกันแม้คะแนนเท่ากัน
+ const place=p=>1+players.indexOf(p),mine=players.find(p=>p.me),busy=players.filter(p=>p.status==="playing").length;
  $("rank").textContent=players.length>1?`อันดับ ${place(mine)} จาก ${players.length} คน`:"คุณเป็นคนแรกของกลุ่มนี้";
  $("boardTitle").textContent=`อันดับกลุ่มที่ ${round}`;
  $("boardNote").textContent=busy?`ยังเล่นอยู่ ${busy} คน อันดับอาจเปลี่ยน`:mine.score>score?"นับคะแนนครั้งที่ดีที่สุดของแต่ละคน":"";
@@ -342,7 +343,7 @@ async function waiting(t){const mine=seat;let fails=0;
   if(t!==run){roomSend("leave",{key:mine.key}).catch(()=>{});throw STOP}   // กดออกระหว่างส่ง ต้องลบที่นั่งซ้ำอีกครั้ง
   if(r&&r.startIn!==null){drawRoom(r.players);await countdown(t,performance.now()+r.startIn);return startGame()}
   if(r){fails=0;drawRoom(r.players)}else if(++fails>1)drawRoom(null);
-  await wait(t,seated.length>40?3000:seated.length>15?2000:1000)}}   // คนเยอะถามห่างขึ้น ยังทันนับถอยหลัง 5 วินาที
+  await wait(t,seated.length>15?1500:1000)}}   // คนเยอะถามห่างขึ้น ยังทันนับถอยหลัง 5 วินาที
 async function countdown(t,at){$("count").hidden=false;
  for(let left;(left=at-performance.now())>0;){$("countNumber").textContent=Math.ceil(left/1000);playTick();await wait(t,left%1000||1000)}}
 function drawRoom(players){const lost=!players;if(players)seated=players;const n=seated.length,ok=seated.filter(p=>p.ready).length,ready=seat.ready;

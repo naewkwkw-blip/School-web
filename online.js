@@ -63,7 +63,7 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
   const status = p => p.status === "done" ? "done" : p.status === "left" || p.at < now() - GONE ? (again(p) ? "done" : "left") : "playing";
   const ranked = all => Object.entries(all || {}).filter(([, p]) => !p.removed)
     .map(([id, p]) => ({ id, name: p.name, skin: p.skin, score: score(p), right: right(p), card: p.card, status: status(p), start: p.start }))
-    .sort((a, b) => b.score - a.score || a.start - b.start);
+    .sort((a, b) => b.score - a.score || b.right - a.right || a.start - b.start || (a.id < b.id ? -1 : 1));   // คะแนนเท่ากัน คนตอบถูกมากกว่าอยู่ก่อน แล้วจึงดูว่าใครเริ่มก่อน
 
   // ---------- เกม ----------
   const ROWS = "bug-game-rows", rows = store.get(ROWS) || {}, first = {};   // รหัสเกม -> แถวในฐานข้อมูล, รหัสเกม -> การบันทึกครั้งแรกที่ยังไม่เสร็จ
@@ -128,10 +128,12 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
       const saved = await db(who, `${path}/in/${mine.id}`, { name, skin, ready, join: mine.join || STAMP, at: STAMP });
       skew = saved.at - Date.now(); mine.join = saved.join; mine.at = saved.at; mine.ready = ready;
     }
-    const data = await db(who, path) || {}, here = inRoom(data);
+    // คนเยอะแล้วถามแค่สัญญาณเริ่ม ส่วนรายชื่อถามใหม่ทุก 4 วินาที มือถือจึงเริ่มทันกันและไม่เปลืองเน็ต
+    const brief = mine.many && now() - mine.listed < 4000, data = brief ? { in: mine.in, go: await db(who, `${path}/go`) } : await db(who, path) || {}, here = inRoom(data);
+    if (!brief) { mine.in = data.in; mine.listed = now(); mine.many = here.length > 15; }
     const end = (data.go || 0) + COUNT, called = mine.join < end;
     if (called && now() >= end + 20000) mine.join = 0;   // หายไปนานจนเพื่อนเล่นไปไกลแล้ว รอเริ่มครั้งถัดไป
-    return { startIn: called && mine.join ? end - now() : null, players: here.map(p => ({ name: p.name, skin: p.skin, ready: p.ready, me: p.id === mine.id })) };
+    return { startIn: called && mine.join ? end - now() : null, players: here.map(p => ({ name: p.name, skin: p.skin, ready: p.id === mine.id ? ready : p.ready, me: p.id === mine.id })) };
   });
   const leave = ({ key }) => answer(async () => {
     if (!seat || seat.key !== key) return;

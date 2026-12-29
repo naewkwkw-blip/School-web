@@ -91,8 +91,8 @@ showTab(location.hash.slice(1));
 let games = null, day = null, gameBusy = false, gameArmed = '', qrOpen = null;   // games = วันนี้, day = วันที่เลือกในแท็บคะแนนตามวัน
 const clock = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
 const skinBox = (p, face) => { const el = h('span', { class: 'skin' }); el.innerHTML = skinSVG(p.skin, face); return el; };
-const isTop = (g, p) => p.score > 0 && p.score === g.plays[0].score;
-const rankOf = (g, p) => p.score > 0 ? 1 + g.plays.filter(x => x.score > p.score).length : 0;   // คะแนนเท่ากันได้อันดับเดียวกัน เหมือนหน้าจบเกม
+const rankOf = (g, p) => p.score > 0 ? 1 + g.plays.indexOf(p) : 0;   // รายชื่อเรียงมาแล้ว อันดับไม่ซ้ำกันแม้คะแนนเท่ากัน เหมือนหน้าจบเกม
+const isTop = (g, p) => rankOf(g, p) === 1;
 
 // มีกลุ่มเก่าครบ 5 กลุ่มแล้วกลุ่มใหม่มา 5 กลุ่มนั้นจะหายจากหน้านี้ แล้วเริ่มนับชุดใหม่ (1-5, 6-10, ...) แท็บคะแนนตามวันยังดูได้ครบทุกกลุ่ม
 const GROUPS_KEPT = 5;
