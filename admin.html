@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เช็คคะแนน</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c2a5e">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+
+<div id="gate" class="gate" hidden>
+  <form id="gate-form">
+    <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#b9dcff"/><g fill="none" stroke="#071c43" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 14c-8 0-7 5-7 10s-2 7-7 8c5 1 7 3 7 8s-1 10 7 10"/><path d="M37 14c8 0 7 5 7 10s2 7 7 8c-5 1-7 3-7 8s1 10-7 10"/></g></svg><span>เช็คคะแนน</span></div>
+    <h1 id="gate-title">เข้าสู่ระบบ</h1>
+    <p id="gate-text"></p>
+    <label class="field" id="pw-field"><span>รหัสผ่านทีมงาน</span><input type="password" id="pw" autocomplete="current-password"></label>
+    <label class="field" id="pw2-field" hidden><span>พิมพ์รหัสผ่านอีกครั้ง</span><input type="password" id="pw2" autocomplete="new-password"></label>
+    <p id="gate-error" class="error" role="alert" hidden></p>
+    <button class="btn" id="gate-ok">เข้าสู่ระบบ</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="bar">
+      <a class="brand" href="/admin"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#b9dcff"/><g fill="none" stroke="#071c43" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 14c-8 0-7 5-7 10s-2 7-7 8c5 1 7 3 7 8s-1 10 7 10"/><path d="M37 14c8 0 7 5 7 10s2 7 7 8c-5 1-7 3-7 8s1 10-7 10"/></g></svg><span id="club"></span></a>
+      <div class="tools">
+        <button type="button" id="bell" class="bell" aria-label="การแจ้งเตือน">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.500a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4s2-1.500 2-6.500M10 20h4"/></svg>
+          <b hidden></b>
+        </button>
+        <button type="button" id="logout" class="link">ออกจากระบบ</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="เมนูหลังบ้าน">
+      <button type="button" role="tab" id="tab-game" aria-controls="p-game" data-tab="game">คะแนนเกม</button>
+      <button type="button" role="tab" id="tab-settings" aria-controls="p-settings" data-tab="settings">เวลาและตั้งค่า</button>
+      <button type="button" role="tab" id="tab-share" aria-controls="p-share" data-tab="share">ลิงก์และ QR</button>
+    </nav>
+  </header>
+  <p id="offline" class="strip warn" role="status" hidden>การเชื่อมต่อหลุด กำลังต่อใหม่ให้ ข้อมูลที่เห็นอาจไม่ใช่ล่าสุด</p>
+
+  <main>
+    <section class="page narrow" id="p-game" role="tabpanel" aria-labelledby="tab-game" hidden>
+      <div class="day">
+        <h2 id="game-title">คะแนนเกมวันนี้</h2>
+        <label><span class="sr">เลือกวันที่จะดูคะแนน</span><input type="date" id="game-date"></label>
+        <button type="button" class="btn line" id="game-qr-toggle">แสดง QR</button>
+        <a class="btn" id="game-open" href="/game" target="_blank">เปิดหน้าเกม</a>
+      </div>
+      <div id="game-qr" class="card" hidden></div>
+      <div id="game-now"></div>
+      <div id="game-rounds" class="card" hidden></div>
+    </section>
+
+    <section class="page narrow" id="p-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <h2>เวลาและตั้งค่า</h2>
+      <form id="settings" class="card" novalidate>
+        <div class="form-grid">
+          <label class="field wide"><span>ชื่อที่แสดงบนหน้าจองคิว</span><input id="s-club" maxlength="60"></label>
+          <fieldset class="wide field"><span id="days-label">วันที่เปิด</span><div id="s-days" class="checks" role="group" aria-labelledby="days-label"></div></fieldset>
+          <label class="field"><span>เปิดเวลา</span><input type="time" id="s-start"></label>
+          <label class="field"><span>ปิดเวลา</span><input type="time" id="s-end"></label>
+          <label class="field"><span>เริ่มพัก</span><input type="time" id="s-bs"><small>เว้นว่างทั้งสองช่องถ้าไม่พัก</small></label>
+          <label class="field"><span>เลิกพัก</span><input type="time" id="s-be"></label>
+          <label class="field"><span>จองล่วงหน้าได้กี่วัน</span><input type="number" id="s-adv" min="0" max="60"><small>ใส่ 0 ถ้าให้จองเฉพาะวันนี้</small></label>
+          <div class="field"><label for="s-closed"><strong>วันหยุดพิเศษ</strong></label>
+            <div class="inline"><input type="date" id="s-closed"><button type="button" class="btn line" id="s-closed-add">เพิ่ม</button></div>
+            <ul id="s-closed-list" class="chips"></ul></div>
+        </div>
+        <p id="settings-error" class="error" role="alert" hidden></p>
+        <div class="dialog-acts"><button class="btn">บันทึกการตั้งค่า</button></div>
+      </form>
+      <form id="alerts" class="card">
+        <h3>การแจ้งเตือนของเครื่องนี้</h3>
+        <label class="switch"><input type="checkbox" id="sound"> ส่งเสียงเมื่อมีคิวใหม่ ยกเลิกคิว หรือผู้จองกดว่ากำลังมา</label>
+        <div><button type="button" id="ask-system" class="btn line" hidden>เปิดแจ้งเตือนของ Windows ด้วย</button></div>
+      </form>
+      <form id="password" class="card">
+        <h3>เปลี่ยนรหัสผ่านทีมงาน</h3>
+        <input type="text" class="sr" autocomplete="username" value="admin" tabindex="-1" aria-hidden="true" readonly>
+        <div class="form-grid">
+          <label class="field"><span>รหัสผ่านเดิม</span><input type="password" id="pw-old" autocomplete="current-password"></label>
+          <label class="field"><span>รหัสผ่านใหม่</span><input type="password" id="pw-new" autocomplete="new-password"><small>อย่างน้อย 8 ตัว เครื่องอื่นที่เข้าอยู่จะถูกออกจากระบบ</small></label>
+        </div>
+        <div class="dialog-acts"><button class="btn line">เปลี่ยนรหัสผ่าน</button></div>
+      </form>
+    </section>
+
+    <section class="page narrow" id="p-share" role="tabpanel" aria-labelledby="tab-share" hidden>
+      <h2>ให้ผู้เล่นสแกนเข้าเกมเจอบั๊ก กดเลย!</h2>
+      <div id="share-game" class="card"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="notices" aria-labelledby="notices-title">
+  <div class="stack">
+    <h2 id="notices-title">การแจ้งเตือน</h2>
+    <ul id="feed" class="feed"></ul>
+    <div class="dialog-acts"><button type="button" class="btn line" data-close>ปิด</button></div>
+  </div>
+</dialog>
+
+<div id="toasts" role="status" popover="manual"></div>
+<script src="opened-as-file.js"></script>
+<script src="online.js"></script>
+<script src="skins.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

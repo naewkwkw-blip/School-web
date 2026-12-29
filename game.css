@@ -1,0 +1,232 @@
+/* เกม "เจอบั๊ก กดเลย!" แยกจาก style.css ออกแบบจากมือถือแนวตั้งก่อน แล้วค่อยขยายไปจอใหญ่ */
+@font-face { font-family: 'Noto Sans Thai Looped'; font-weight: 400 600; font-display: swap; src: url(fonts/noto-looped-thai.woff2) format('woff2'); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Noto Sans Thai Looped'; font-weight: 400 600; font-display: swap; src: url(fonts/noto-looped-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url(fonts/plex-mono-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+
+:root{--shade:rgba(10,18,56,.62);--drop:rgba(8,14,46,.38);--navy:#121B3A;--yellow:#FFC61A;--muted:#51607F;--ok:#0F7B4F;--bad:#C52E24;--soft:#EEF1F8}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+[hidden]{display:none!important}
+/* จอใหญ่กว่าโน้ตบุ๊กทั่วไป ขยายทุกอย่างตามจอ */
+html{font-size:clamp(16px,min(1.17vw,2.08vh),34px);-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;background:#0F5FB0;color:#fff;font:400 1.0625rem/1.55 'Noto Sans Thai Looped',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:var(--navy);border:0}
+button{cursor:pointer;touch-action:manipulation}
+input{-webkit-user-select:text;user-select:text}
+h1,h2,legend,b{font-weight:600}
+h2{font-size:clamp(1.35rem,3vw,2rem);line-height:1.45;text-wrap:balance}
+.btn{font-size:1.2rem;font-weight:600;min-height:56px;padding:6px 28px;border-radius:18px;background:#fff}
+.btn.main{background:var(--yellow)}
+.btn.quiet{background:var(--shade);color:#fff;font-weight:500;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+@media(hover:hover){.btn:hover{filter:brightness(.95)}}
+button:focus-visible{outline:3px solid var(--navy);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+svg{display:block}
+.sr{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.soft{font-size:1rem;opacity:.92;text-wrap:balance}
+.onsky{background:var(--shade);border-radius:18px;padding:5px 18px;justify-self:center;align-self:center}
+
+/* การ์ด: ขนาดตัวอักษรบนการ์ดตามความกว้างของการ์ดเอง */
+.pair{display:flex;justify-content:center;align-items:center;gap:clamp(12px,3vw,2.6rem)}
+.card{position:relative;container-type:inline-size;aspect-ratio:200/228;border-radius:22px;background:#fff;box-shadow:0 7px 0 var(--drop)}
+.card>svg{width:100%;height:100%;border-radius:22px}
+.card.back{background:var(--navy);color:var(--yellow);display:grid;place-items:center}
+.card.back b{font-size:48cqw;line-height:1}
+.card.flip>svg{animation:flip .16s ease-out}
+@keyframes flip{from{transform:scaleX(.05)}}
+.card .mono{font-family:'IBM Plex Mono',monospace;font-size:26px;fill:#fff;white-space:pre}
+.tag,.stamp{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:clamp(1rem,9cqw,1.6rem);font-weight:600;line-height:1.4;border-radius:.7em}
+.tag{top:-14px;background:var(--navy);padding:.05em .8em}
+.stamp{bottom:-15px;padding:.15em .7em;border:3px solid #fff;animation:stamp .2s ease-out}
+.stamp.yes{background:var(--ok)}.stamp.no{background:var(--bad)}
+@keyframes stamp{from{transform:translateX(-50%) scale(1.5);opacity:0}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 3.8s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+/* หน้าปก */
+#cover{position:fixed;inset:0;z-index:5;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:clamp(12px,3vh,30px);text-align:center;padding-top:clamp(14px,5vh,56px);transition:opacity .25s,visibility 0s}
+#cover.away{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+main[inert]{visibility:hidden}
+#cover h1{font-size:clamp(2.6rem,min(12.4vw,13vh),6.6rem);line-height:1.6;padding:0 10px}
+#cover p{font-size:clamp(1.1rem,min(4.6vw,3.6vh),1.7rem);font-weight:500;display:inline-block;margin:0 8px;padding:3px 16px;border-radius:18px;background:var(--shade);text-wrap:balance}
+#coverCards .card{width:min(38vw,25vh,17rem)}
+#coverCards .card:first-child{rotate:-3deg}#coverCards .card:last-child{rotate:3deg}
+#coverRow{flex:1 1 0;min-height:0;max-height:30vh;display:flex;justify-content:center;align-items:flex-end;margin-bottom:calc(-1*clamp(12px,3vh,30px))}
+#coverRow svg{width:min(21vw,23vh);height:auto;max-height:100%;flex:none;margin:0 -.4vw}
+#cover .bar{width:100%;flex:none;display:flex;justify-content:center;padding:clamp(12px,2.4vh,22px) 16px max(clamp(16px,4vh,36px),env(safe-area-inset-bottom))}
+#cover .btn{font-size:clamp(1.4rem,3.4vh,2rem);min-height:clamp(60px,9vh,84px);padding:6px clamp(52px,7vw,80px);border-radius:24px;box-shadow:0 8px 0 #B98500}
+
+main{max-width:70rem;margin:0 auto}
+main>section{min-height:100vh;min-height:100dvh;padding:clamp(12px,2.2vh,26px) 16px max(clamp(12px,2.2vh,26px),env(safe-area-inset-bottom))}
+.foot{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.foot .btn.main{flex:1 1 13rem;max-width:26rem}
+
+/* ตั้งชื่อและเลือกสกิน */
+#setup form{min-height:inherit;margin:calc(-1*clamp(12px,2.2vh,26px)) 0;padding:clamp(12px,2.2vh,26px) 0;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px)}
+.who{display:grid;grid-template-columns:minmax(0,7.4rem) minmax(0,1fr);gap:14px;align-items:center;background:#fff;color:var(--navy);border-radius:26px;padding:12px 16px 12px 12px}
+#preview{background:var(--soft);border-radius:18px;padding:6px 4px 0}
+#preview svg{width:100%;height:auto}
+.name{display:grid;gap:4px}
+.name label{font-weight:600;font-size:1.15rem}
+.name input{width:100%;min-height:52px;padding:4px 14px;border-radius:14px;background:var(--soft);box-shadow:inset 0 0 0 2px #B9C4DC;font-size:1.25rem;font-weight:500}
+.name input:focus{outline:0;box-shadow:inset 0 0 0 3px var(--ok)}
+#nameError{color:var(--bad);font-weight:600}
+.name .soft{color:var(--muted);opacity:1;line-height:1.4}
+fieldset{border:0;background:#fff;color:var(--navy);border-radius:26px;padding:12px}
+legend{float:left;width:100%;font-size:1.15rem;padding:0 4px 8px;font-weight:500}#skins{clear:both}
+#skinName{color:var(--ok);margin-left:.3em}
+#skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.skin{position:relative;cursor:pointer;touch-action:manipulation}
+.skin input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.skin svg{width:100%;height:auto;border-radius:16px;background:var(--soft);padding:3px 3px 0}
+.skin input:checked+svg{background:#FFF0BF;box-shadow:0 0 0 4px var(--yellow)}
+.skin input:focus-visible+svg{outline:3px solid var(--navy);outline-offset:5px}
+#setup .foot{margin-top:auto;position:sticky;bottom:0;padding:8px 0;z-index:1}
+#setup .foot .btn{box-shadow:0 7px 0 #B98500,0 14px 30px rgba(8,14,46,.45);margin-bottom:8px}
+
+/* วิธีเล่น */
+#how{display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.4vh,24px);text-align:center;max-width:44rem;margin:0 auto}
+.rule{display:grid;gap:12px;background:#fff;color:var(--navy);border-radius:26px;padding:clamp(14px,2.4vh,24px) 16px;font-size:1.15rem}
+.rule .card{width:min(28vw,12.5vh,10rem);background:var(--soft);box-shadow:none;border-radius:16px}.rule .card>svg{border-radius:16px}
+.rule b{display:block;font-size:1.3rem}
+.rule span{display:block;color:var(--muted);font-size:1.0625rem}
+
+/* เล่น: ข้อมูลด่าน / สองใบให้แตะ / แถบเวลา / ตัวเรา พอดีหนึ่งจอ */
+#play{height:100vh;height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(8px,1.5vh,16px)}
+#play header{display:flex;align-items:flex-start;gap:12px}
+#info{flex:1;transform-origin:left;background:var(--shade);border-radius:20px;padding:8px 16px 10px}
+#info p{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;line-height:1.5}
+#info #hint{font-size:1.0625rem}
+.dots{display:flex;gap:6px}
+.dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.38)}
+.dots i.done{background:var(--yellow)}
+.tools{display:grid;gap:6px}
+#leave,.btn.music{min-height:44px;font-size:1rem;padding:2px 18px;border-radius:14px}
+.btn.music{display:grid;place-items:center}
+.music:not(.off) .slash{display:none}.music.off{opacity:.75}
+#cover .music{position:absolute;right:10px;align-self:center;min-height:48px;padding:2px 11px;border-radius:14px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+/* จอแนวตั้งที่สูงพอ วางสองใบซ้อนกันจะได้ภาพใหญ่กว่า แตะง่ายกว่า */
+#duo{container-type:size;touch-action:none;cursor:pointer}
+#duo .pair{height:100%}
+#duo .card{width:min(calc(50cqw - 7px),calc((100cqh - 34px)*200/228))}
+/* มีที่ว่างใต้การ์ด วางป้ายเฉลยข้างล่างจะได้ไม่บังแถวล่าง */
+@container (max-aspect-ratio:4/3){#duo .stamp{bottom:-42px}}
+@container (max-aspect-ratio:4/5){#duo .pair{flex-direction:column;gap:26px;padding:8px 0 22px}#duo .card{width:min(100cqw,calc((50cqh - 39px)*200/228))}#duo .stamp{bottom:-35px}}
+.card>.finger{position:absolute;width:32%;height:auto;left:36%;top:32%;border-radius:0;animation:tap 1.5s ease-in-out infinite}
+@keyframes tap{0%,55%,100%{transform:translate(14%,12%)}25%{transform:scale(.92)}}
+.time{height:13px;border-radius:7px;background:rgba(8,14,46,.55);overflow:hidden}
+.time i{display:block;height:100%;border-radius:7px;background:var(--yellow);transform:scaleX(0);transform-origin:left}
+#me{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;background:#fff;color:var(--navy);border-radius:20px;padding:4px 18px 0 10px}
+#avatar{grid-row:1/3;align-self:end}
+#avatar svg{height:clamp(68px,11vh,7rem);width:auto}
+#myName{align-self:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;line-height:1.5}
+#note{grid-column:2;align-self:start;min-height:1.5em;line-height:1.5;font-weight:600;color:var(--muted);white-space:nowrap}
+#score{grid-row:1/3;grid-column:3;font-size:clamp(2.1rem,5vh,3rem);line-height:1.3;font-variant-numeric:tabular-nums}
+#me.good #note{color:var(--ok)}#me.wrong #note{color:var(--bad)}
+#me.good #avatar{animation:hop .4s ease-out}
+#me.wrong #avatar{animation:shake .4s}
+@keyframes hop{40%{transform:translateY(-12px)}}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+
+/* จบเกม */
+#end{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2.4vh,24px);align-content:start}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;align-content:center;gap:0 14px;background:var(--shade);border-radius:26px;padding:12px 18px 12px 8px}
+#endRobot{grid-row:1/5}
+#endRobot svg{height:clamp(140px,23vh,17rem);width:auto;animation:hop .6s ease-out}
+#endName{align-self:end;font-size:1.3rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+#endScore{font-size:clamp(3.6rem,10vh,6.4rem);font-weight:600;line-height:1.15;color:var(--yellow);font-variant-numeric:tabular-nums;outline:0}
+#endScore::after{content:" แต้ม";font-size:.32em;color:#fff}
+#rank{min-height:1.55em;font-size:1.2rem;font-weight:600;text-wrap:balance;align-self:start}
+#boardBox{background:#fff;color:var(--navy);border-radius:26px;padding:14px 12px 12px}
+#boardBox h2{padding:0 8px 6px}
+#board{list-style:none;display:grid;gap:4px}
+#board li{display:grid;grid-template-columns:2rem 3.2rem minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:4px 12px 4px 6px;border-radius:16px;line-height:1.35}
+#board li svg{width:100%;height:auto}
+#board i{font-style:normal;font-weight:600;text-align:center;font-size:1.2rem;font-variant-numeric:tabular-nums}
+#board .first i{background:var(--yellow);border-radius:10px;line-height:2rem}
+#board span{font-weight:500;font-size:1.15rem;overflow-wrap:anywhere}
+#board small{display:block;font-size:1rem;font-weight:400;color:var(--muted)}
+#board b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+#board .mine{background:#DDF3E7}
+#end .foot .btn{flex:1 1 auto}#end .foot .main{flex-basis:100%;max-width:none}
+#boardNote{padding:6px 8px 0;color:var(--muted)}#boardNote:empty{display:none}
+.code{background:var(--navy);border-radius:26px;padding:20px 18px}
+.code ol{list-style:none;margin-top:12px}
+.code li{border-top:1px solid #33406E;padding:7px 0}
+.code code{display:block;font:400 clamp(.95rem,1.5vw,1.2rem)/1.5 'IBM Plex Mono',monospace}
+.code del,.code ins{display:inline-block;text-decoration:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.code del{color:#FFA79E;margin-right:1.4em}.code del::before{content:"- "}
+.code ins{color:#7DF0B8}.code ins::before{content:"+ "}
+
+/* จอกว้าง: แท็บเล็ตแนวนอนและคอมพิวเตอร์ */
+@media(min-width:801px) and (orientation:landscape){
+ main>section{padding-inline:24px}
+ #cover h1{font-size:clamp(2.4rem,11vh,6rem);line-height:1.5}#coverCards .card{width:min(38vw,20vh,17rem)}
+ #setup form{display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:start;gap:20px 28px}
+ .who{grid-template-columns:none;padding:20px;text-align:left}
+ #preview{padding:14px 40px 0}
+ fieldset{grid-row:1/3;grid-column:2;padding:16px}
+ #skins{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+ #setup .foot{margin:0;padding:0}
+ #how{max-width:none;display:grid;grid-template-columns:1fr 1fr;align-content:center}
+ #how h2,#how>.soft,#how .foot{grid-column:1/-1}
+ .rule .card{width:min(18vw,30vh)}
+ #duo .pair{gap:3rem}#duo .card{width:min(calc(50cqw - 1.5rem),calc((100cqh - 34px)*200/228))}
+ #end{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}
+ #boardBox{grid-column:2;grid-row:1/3}
+ #end .code{grid-column:1/-1}
+ .code{padding:18px 28px}.code li{padding:3px 0;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.6fr);align-items:baseline;gap:12px}
+}
+/* มือถือแนวนอน: ข้อมูลอยู่ซ้าย การ์ดอยู่ขวา */
+@media(max-height:520px) and (orientation:landscape){
+ #cover{padding-top:6px;gap:6px}#cover h1{font-size:2.2rem;line-height:1.5}#coverRow{display:none}#coverCards .card{width:min(18vw,34vh)}#cover .btn{min-height:50px}#cover .bar{padding-block:8px}
+ .who{grid-template-columns:5.6rem minmax(0,1fr);gap:12px;padding:10px 14px 10px 10px}#preview{padding:4px 2px 0}.name input{min-height:46px}
+ #skins{grid-template-columns:repeat(6,minmax(0,1fr))}
+ main>section{padding-block:8px}
+ #how{gap:8px}.rule{padding:8px 12px;gap:6px;font-size:1rem}.rule b{font-size:1.1rem}.rule .card{width:min(14vw,24vh)}
+ #play{grid-template-columns:minmax(200px,30vw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 16px}
+ #play header{grid-column:1}#leave{padding:2px 12px}#info{padding:6px 12px}#info h2{font-size:1.15rem}#info #hint{font-size:1rem;line-height:1.35}
+ #duo{grid-column:2;grid-row:1/3}#duo .pair{gap:14px}#duo .card{width:min(calc(50cqw - 7px),calc((100cqh - 30px)*200/228))}#play .time{grid-column:1/-1;grid-row:3}
+ #me{grid-column:1;grid-row:2;align-self:end}#avatar svg{height:58px}
+ .skin svg{max-height:none}#setup form{align-content:start}
+}
+/* ฉากหลัง: ท้องฟ้าเป็นไล่สี ของลอยวางเป็นเปอร์เซ็นต์ของจอ พื้นล่างเป็นภาพเดียว ด้านบนของทุกฉากเข้มพอให้อ่านตัวหนังสือสีขาวได้ */
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+.scene.on{opacity:1;visibility:visible;transition:opacity .8s,visibility 0s}
+.meadow{background:linear-gradient(#0F5FB0,#2F8FDB 42%,#A8E0FF 82%)}
+.sea{background:linear-gradient(#0B6FB0,#0A5596 45%,#073A70)}
+.sunset{background:linear-gradient(#4A2580,#A83A7E 34%,#EE6C5C 60%,#FFC46B 86%)}
+.city{background:linear-gradient(#0B1238,#1F2E7A 55%,#5553B4)}
+.space{background:linear-gradient(#090820,#2A1257 52%,#6A2C9C)}
+.scene svg{position:absolute}
+.scene .ground{left:0;bottom:0;width:100%;height:clamp(230px,42vh,60vw)}
+.stars{inset:0;width:100%;height:100%}
+.sun{width:min(46vmin,360px);right:-6vmin;top:15vh}
+.dusk{width:min(76vmin,560px);left:50%;translate:-50% 0;bottom:17vh}
+.moon{width:min(38vmin,300px);right:2vmin;top:13vh}
+.cloud{animation:drift 70s linear infinite}
+.cloud.a{width:min(44vmin,300px);top:31vh;animation-delay:-14s}
+.cloud.b{width:min(30vmin,210px);top:44vh;animation-delay:-46s;opacity:.85}
+.cloud.c{width:min(36vmin,250px);top:55vh;animation-delay:-30s;opacity:.75}
+.cloud.warm{opacity:.32}
+@keyframes drift{from{left:-34vmax}to{left:104vw}}
+.birds{width:min(26vmin,190px);left:12vw;top:30vh;animation:bob 6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-16px)}}
+.rays{inset:0;width:100%;height:100%}
+.fish{animation:drift 34s linear infinite}
+.fish.a{width:min(18vmin,130px);top:26vh;animation-delay:-9s}.fish.b{width:min(13vmin,96px);top:44vh;animation-duration:26s;animation-delay:-20s}.fish.c{width:min(15vmin,110px);top:60vh;animation-duration:42s;animation-delay:-27s}
+.bubble{position:absolute;bottom:-40px;width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(255,255,255,.65);background:rgba(255,255,255,.14);animation:rise 9s linear infinite}
+@keyframes rise{to{transform:translateY(-112vh)}}
+.b0{left:6%}.b1{left:17%;width:12px;height:12px;animation-delay:-3s}.b2{left:29%;animation-delay:-6s;animation-duration:12s}.b3{left:41%;width:14px;height:14px;animation-delay:-1s}.b4{left:54%;animation-delay:-8s;animation-duration:11s}.b5{left:66%;width:10px;height:10px;animation-delay:-4s}.b6{left:78%;animation-delay:-2s;animation-duration:13s}.b7{left:88%;width:15px;height:15px;animation-delay:-7s}.b8{left:95%;animation-delay:-5s}
+.tw{animation:twinkle 2.6s ease-in-out infinite alternate}.tw:nth-child(4n){animation-delay:-1.1s}.tw:nth-child(5n){animation-delay:-1.9s}
+@keyframes twinkle{to{opacity:.15}}
+.planet{width:min(56vmin,420px);right:-9vmin;top:19vh}
+.small{width:min(17vmin,130px);left:6vw;top:47vh}
+.rocket{width:min(20vmin,150px);left:16vw;bottom:32vh;rotate:16deg;animation:bob 3.4s ease-in-out infinite alternate}
+.flame{transform-origin:60px 108px;animation:burn .22s linear infinite alternate}
+@keyframes burn{to{transform:scaleY(.72)}}
+#confetti{position:fixed;inset:0;z-index:9;overflow:hidden;pointer-events:none}
+#confetti i{position:absolute;top:-24px;width:11px;height:17px;border-radius:3px;animation:fall 3s linear both}
+@keyframes fall{to{transform:translateY(108vh) rotate(760deg)}}
+
+@media(prefers-reduced-motion:reduce){#sky *,#cover,#cover.away{transition:none}#sky *,.finger,.eyes,.card.flip>svg,.stamp,#me #avatar,#endRobot svg{animation:none!important}}
+.scene .cloud.a,.scene .fish.a{left:8vw}.scene .cloud.b,.scene .fish.b{left:62vw}.scene .cloud.c,.scene .fish.c{left:34vw}
