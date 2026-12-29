@@ -287,10 +287,10 @@ addEventListener("pagehide",()=>{report("left");quitRoom()});
 addEventListener("pageshow",e=>{if(e.persisted&&(screen==="play"||screen==="wait")){stop();show("cover")}});   // กดย้อนกลับมา เกมเดิมจบไปแล้ว
 // ---------- ตารางอันดับในหน้าจบเกม ----------
 // คนอื่นอาจยังเล่นอยู่ จึงถามใหม่ทุก 2 วินาทีเฉพาะตอนเปิดหน้านี้
-let lastKey="", boardShown="";
-async function loadBoard(){if(screen!=="end"||!ONLINE||document.hidden)return;const key=lastKey;
+let lastKey="", boardShown="", boardAll=false, boardNext=0;   // คนเยอะหรือเล่นจบกันหมดแล้ว ถามอันดับห่างขึ้น จะได้ไม่เปลืองเน็ตและโควตาฐานข้อมูล
+async function loadBoard(){if(screen!=="end"||!ONLINE||document.hidden||Date.now()<boardNext)return;const key=lastKey;
  if(unsent.get().some(x=>x.key===key)){$("rank").textContent="ยังส่งคะแนนไม่ได้ เปิดหน้านี้ไว้สักครู่";return}
- try{const res=await(globalThis.scoreCloud?scoreCloud.board(key):fetch(`/api/game/board?key=${key}`,{headers:{"X-Device":device}}));if(!res.ok||key!==lastKey||screen!=="end")return;drawBoard(await res.json())}catch{}}
+ try{const res=await(globalThis.scoreCloud?scoreCloud.board(key):fetch(`/api/game/board?key=${key}`,{headers:{"X-Device":device}}));if(!res.ok||key!==lastKey||screen!=="end")return;const b=await res.json();boardNext=Date.now()+(!b.players.some(p=>p.status==="playing")?15000:b.players.length>15?5000:0);drawBoard(b)}catch{}}
 setInterval(loadBoard,2000);
 function drawBoard({round,players}){const text=JSON.stringify([round,players]);if(text===boardShown)return;boardShown=text;
  const place=p=>1+players.filter(x=>x.score>p.score).length,mine=players.find(p=>p.me),busy=players.filter(p=>p.status==="playing").length;
@@ -302,7 +302,9 @@ function drawBoard({round,players}){const text=JSON.stringify([round,players]);i
   li.querySelector("i").textContent=place(p);li.querySelector("b").textContent=p.score;const who=li.querySelector("span");who.textContent=p.name;   // ชื่อที่คนอื่นตั้งใส่เป็นข้อความเสมอ
   const tag=p.status==="playing"?`กำลังเล่นด่าน ${Math.min(LEVELS.length,Math.floor(p.card/CARDS)+1)}`:p.status==="left"?"เล่นไม่จบ":p.me?"คุณ":"";
   if(tag){const s=document.createElement("small");s.textContent=tag;who.append(s)}return li}));
- $("boardBox").hidden=false}
+ boardFold(players.length);$("boardBox").hidden=false}
+// คนเยอะโชว์ 10 อันดับแรกกับตัวเองก่อน ปุ่มเล่นอีกรอบจะได้ไม่อยู่ไกล
+function boardFold(n){$("board").className=n>12&&!boardAll?"short":"";$("boardMore").hidden=n<=12;$("boardMore").textContent=boardAll?"ย่ออันดับ":`ดูอันดับทั้งหมด ${n} คน`}
 
 // ---------- เปลี่ยนหน้า ----------
 let screen="cover", open=null;
@@ -326,8 +328,8 @@ $("setupForm").addEventListener("submit",e=>{e.preventDefault();const name=$("ni
 function how(){stop();show("how");const cells=[{animal:"rabbit",color:"yellow",hat:0,glasses:1}],card=pic=>cardHTML(cardSVG(pic));
  const bug=wearBug(cells,0,"hat");$("howBug").innerHTML=card({cells})+cardHTML(cardSVG(bug.pic,bug.ring)+FINGER);$("howSame").innerHTML=card({cells})+card({cells});$("go").focus({preventScroll:true})}
 
-// ---------- ห้องรอ: ทุกคนในห้องกดพร้อมครบ เกมจึงเริ่มพร้อมกันทุกเครื่อง ----------
-// ใครปิดหน้าหรือล็อกจอไปเกิน 12 วินาทีจะหลุดจากห้องเอง เพื่อนที่เหลือไม่ต้องรอ
+// ---------- ห้องรอ: ทีมงานกดเริ่มจากหลังบ้าน เกมจึงเริ่มพร้อมกันทุกเครื่อง ปุ่มพร้อมบอกให้ทีมงานเห็นว่าใครพร้อมแล้ว ----------
+// ใครปิดหน้าหรือล็อกจอไปเกิน 12 วินาทีจะหลุดจากห้องเอง
 let seat=null, seated=[], seatsShown="", facesShown=[];
 const roomSend=(what,body)=>globalThis.scoreCloud?scoreCloud[what](body):post("/api/game/"+what,body);
 function quitRoom(){if(!seat)return;const {key}=seat;seat=null;roomSend("leave",{key}).catch(()=>{})}
@@ -340,16 +342,17 @@ async function waiting(t){const mine=seat;let fails=0;
   if(t!==run){roomSend("leave",{key:mine.key}).catch(()=>{});throw STOP}   // กดออกระหว่างส่ง ต้องลบที่นั่งซ้ำอีกครั้ง
   if(r&&r.startIn!==null){drawRoom(r.players);await countdown(t,performance.now()+r.startIn);return startGame()}
   if(r){fails=0;drawRoom(r.players)}else if(++fails>1)drawRoom(null);
-  await wait(t,1000)}}
+  await wait(t,seated.length>40?3000:seated.length>15?2000:1000)}}   // คนเยอะถามห่างขึ้น ยังทันนับถอยหลัง 5 วินาที
 async function countdown(t,at){$("count").hidden=false;
  for(let left;(left=at-performance.now())>0;){$("countNumber").textContent=Math.ceil(left/1000);playTick();await wait(t,left%1000||1000)}}
 function drawRoom(players){const lost=!players;if(players)seated=players;const n=seated.length,ok=seated.filter(p=>p.ready).length,ready=seat.ready;
- $("ready").setAttribute("aria-pressed",ready);$("ready").textContent=ready?"พร้อมแล้ว แตะเพื่อยกเลิก":"พร้อม!";$("solo").hidden=!lost&&n>1;
- const note=lost?"เชื่อมต่อไม่ได้ กำลังลองใหม่":n<2?"รอเพื่อนสแกนเข้ามา":`พร้อมแล้ว ${ok} จาก ${n} คน`;if($("waitNote").textContent!==note)$("waitNote").textContent=note;
+ $("ready").setAttribute("aria-pressed",ready);$("ready").textContent=ready?"พร้อมแล้ว แตะเพื่อยกเลิก":"พร้อม!";$("solo").hidden=!lost;
+ const note=lost?"เชื่อมต่อไม่ได้ กำลังลองใหม่":`ในห้อง ${n} คน พร้อมแล้ว ${ok} คน`;if($("waitNote").textContent!==note)$("waitNote").textContent=note;
  const text=JSON.stringify(seated);if(text===seatsShown)return;seatsShown=text;
  const face=p=>p.skin+p.name,before=facesShown;facesShown=seated.map(face);   // ขยับเฉพาะคนที่เพิ่งเข้ามา
- $("seats").className=n>4?"many":"";
- $("seats").replaceChildren(...seated.map(p=>{const li=document.createElement("li");li.className=(p.ready?"ok ":"")+(p.me?"mine ":"")+(before.includes(face(p))?"":"new");
+ $("seats").className=n>12?"many crowd":n>4?"many":"";
+ const row=n>12?[...seated].sort((a,b)=>b.me-a.me):seated;   // คนเยอะต้องเลื่อนดู เอาตัวเองขึ้นก่อน
+ $("seats").replaceChildren(...row.map(p=>{const li=document.createElement("li");li.className=(p.ready?"ok ":"")+(p.me?"mine ":"")+(before.includes(face(p))?"":"new");
   li.innerHTML=`${skinSVG(p.skin,p.ready?"happy":"idle",true)}<b></b><small></small>`;
   li.querySelector("b").textContent=p.name;li.querySelector("small").textContent=p.me?(p.ready?"คุณพร้อมแล้ว":"คุณยังไม่กด"):p.ready?"พร้อมแล้ว":"ยังไม่กดพร้อม";return li}))}
 function toggleReady(){if(!seat)return;seat.ready=!seat.ready;playTap();drawRoom(seated.map(p=>p.me?{...p,ready:seat.ready}:p))}
@@ -397,13 +400,14 @@ function tapAt(e){if(!open)return;const side=e.target.closest("#original,#card")
 
 // กระดาษสีโปรยตอนจบเกม
 function confetti(){if(calm.matches)return;const box=document.createElement("div");box.id="confetti";for(let i=0;i<44;i++){const p=document.createElement("i");p.style.left=100*Math.random()+"%";p.style.background=pick(["#FFC61A","#FF7A8A","#5CD0FF","#7DF0B8","#C48BF0","#fff"]);p.style.animationDelay=1.1*Math.random()+"s";p.style.animationDuration=2.2+1.8*Math.random()+"s";box.append(p)}document.body.append(box);setTimeout(()=>box.remove(),5400)}
-function finish(){const total=LEVELS.length*CARDS;show("end");boardShown="";$("boardBox").hidden=true;report("done");playCheer();confetti();
+function finish(){const total=LEVELS.length*CARDS;show("end");boardShown="";boardAll=false;boardNext=0;$("boardBox").hidden=true;report("done");playCheer();confetti();
  $("endRobot").innerHTML=skinSVG(me.skin,"party");$("endName").textContent=me.name;$("endScore").textContent=score;$("endRight").textContent=`ตอบถูก ${rights} จาก ${total} ใบ`;
  $("code").innerHTML=stages.map((deck,n)=>{const [bad,good]=deck.find(c=>c.bug).fix;return `<li><p>${LEVELS[n].name}</p><code lang="en"><del>${safe(bad)}</del><ins>${safe(good)}</ins></code></li>`}).join("");
  $("endScore").focus({preventScroll:true})}
 
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
 $("enter").onclick=setup;$("go").onclick=enterRoom;$("again").onclick=enterRoom;$("change").onclick=setup;$("leave").onclick=leave;$("home").onclick=home;
+$("boardMore").onclick=()=>{boardAll=!boardAll;boardFold($("board").children.length)};
 $("ready").onclick=toggleReady;$("solo").onclick=startGame;$("quit").onclick=home;
 $("duo").addEventListener("pointerdown",tapAt);$("duo").addEventListener("contextmenu",e=>e.preventDefault());
 show("cover");flush();

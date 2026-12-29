@@ -113,9 +113,10 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
     return { round: number(row.group), players };
   });
 
-  // ---------- ห้องรอ: days/วันที่/room/in/รหัสที่นั่ง = คนที่รออยู่, days/วันที่/room/go = เวลาที่ทุกคนพร้อมครบครั้งล่าสุด ----------
+  // ---------- ห้องรอ: days/วันที่/room/in/รหัสที่นั่ง = คนที่รออยู่, days/วันที่/room/go = เวลาที่ทีมงานกดเริ่มครั้งล่าสุด ----------
   // คนที่เข้าห้องระหว่างนับถอยหลังได้เริ่มพร้อมกันด้วย มาหลังจากนั้นรอเริ่มครั้งถัดไป
   const COUNT = 5000, AWAY = 12000;           // ต้องตรงกับ RoomCount และ RoomAway ใน Server.cs และ 5000 ใน firebase-rules.json
+  const SETTLE = 5000;                        // เริ่มแล้วต้องรอให้ทุกเครื่องลงชื่อในกลุ่มก่อน จึงเริ่มกลุ่มถัดไปได้ (RoomSettle ใน Server.cs)
   let seat = null;
   const inRoom = data => Object.entries(data.in || {}).map(([id, p]) => ({ ...p, id }))
     .filter(p => p.at >= now() - AWAY && (p.join >= (data.go || 0) + COUNT || now() < (data.go || 0) + COUNT)).sort((a, b) => a.join - b.join);
@@ -128,9 +129,6 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
       skew = saved.at - Date.now(); mine.join = saved.join; mine.at = saved.at; mine.ready = ready;
     }
     const data = await db(who, path) || {}, here = inRoom(data);
-    // ทุกเครื่องเห็นพร้อมกันว่าครบแล้ว ฐานข้อมูลรับเครื่องแรกเครื่องเดียว เครื่องอื่นอ่านเวลาเดียวกันในรอบถัดไป
-    if (here.length > 1 && here.every(p => p.ready) && now() >= (data.go || 0) + COUNT)
-      try { data.go = await db(who, `${path}/go`, STAMP); } catch (e) { if (e.status !== 403) throw e; }
     const end = (data.go || 0) + COUNT, called = mine.join < end;
     if (called && now() >= end + 20000) mine.join = 0;   // หายไปนานจนเพื่อนเล่นไปไกลแล้ว รอเริ่มครั้งถัดไป
     return { startIn: called && mine.join ? end - now() : null, players: here.map(p => ({ name: p.name, skin: p.skin, ready: p.ready, me: p.id === mine.id })) };
@@ -168,10 +166,16 @@ globalThis.scoreCloud = location.protocol !== "https:" ? null : (() => {
         const plays = ranked(all).map(p => ({ ...p, key: `${date}/groups/${g}/${p.id}` }));
         return { no: number(g), startedAt: Math.min(...plays.map(p => p.start)), open: date === t && number(g) === next, plays };
       }).filter(g => g.plays.length).sort((a, b) => b.no - a.no);
-      return { today: t, date, cards: CARDS, next, rounds, room: date === t ? inRoom(day.room || {}).map(({ name, skin, ready }) => ({ name, skin, ready })) : null };
+      return { today: t, date, cards: CARDS, next, rounds, room: date === t ? inRoom(day.room || {}).map(({ name, skin, ready }) => ({ name, skin, ready })) : null,
+        starting: now() < ((day.room || {}).go || 0) + COUNT + SETTLE };
     },
+    // กดเริ่มหนึ่งครั้ง = หนึ่งกลุ่ม กลุ่มก่อนหน้าปิดให้เอง คนที่ยังเล่นอยู่ในกลุ่มนั้นส่งคะแนนต่อได้
     "admin/games/start": async () => {
-      try { await db(await staff(), `days/${today()}/room/go`, STAMP); } catch (e) { if (e.status !== 403) throw e; }   // 403 = กำลังนับถอยหลังอยู่แล้ว
+      const who = await staff(), path = `days/${today()}`, day = await db(who, path) || {}, room = day.room || {}, group = day.now || "g1";
+      if (now() < (room.go || 0) + COUNT + SETTLE) throw problem(409, "เพิ่งกดเริ่มไป รอสักครู่แล้วกดใหม่");
+      if (!inRoom(room).length) throw problem(409, "ไม่มีใครอยู่ในห้องรอแล้ว");
+      if (ranked((day.groups || {})[group]).length) await db(who, `${path}/now`, "g" + (number(group) + 1));
+      await db(who, `${path}/room/go`, STAMP);
     },
     "admin/games/end": async ({ no }) => {
       const who = await staff(), path = `days/${today()}/now`;
