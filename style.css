@@ -243,6 +243,8 @@ summary { min-height: 48px; padding: 11px 18px; cursor: pointer; color: var(--mu
 .inline { display: flex; gap: 10px; }
 .share { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
 .share .qr svg { width: 100%; height: auto; }
+.share-more { display: grid; gap: 22px; }
+#p-share h3 { font-size: 22px; line-height: 1.4; }
 .side { display: grid; gap: 16px; justify-items: start; }
 .share-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 

@@ -203,38 +203,48 @@ $('#ask-system').addEventListener('click', async () => { await Notification.requ
 paintAlerts();
 
 // ---------- ลิงก์และ QR ----------
+const BUG_GAME = 'เจอบั๊ก กดเลย!';
+// เกมอื่นที่มีเว็บของตัวเอง ใส่ชื่อ ลิงก์ และชื่อไฟล์ภาพตรงนี้ แล้ว QR จะขึ้นต่อท้ายในแท็บนี้เอง
+const MORE_GAMES = [{ name: 'เรียงซูโดโค้ด', url: 'https://naewkwkw-blip.github.io/pseudocode/', file: 'qr-pseudocode.png' }];
+const anyNet = 'ใช้เน็ตมือถือหรือ Wi-Fi ไหนก็เข้าได้ ลิงก์และ QR นี้ไม่เปลี่ยน พิมพ์ไว้ล่วงหน้าได้';
 function paintShare() {
   if (!changed('share', state.urls)) return;
   shareGame($('#share-game')); shareGame($('#game-qr'));
+  $('#share-game').prepend(h('h3', null, 'เกม ' + BUG_GAME));
+  $('#share-more').replaceChildren(...MORE_GAMES.map(m => h('div', { class: 'card' }, h('h3', null, 'เกม ' + m.name), qrBox(m.url, m.name, m.file, h('p', null, anyNet)))));
+}
+function qrBox(url, name, file, ...notes) {
+  const box = h('div', { class: 'qr', role: 'img', 'aria-label': 'QR เข้าเกม ' + name }); box.innerHTML = qrSvg(url);
+  return h('div', { class: 'share' }, box, h('div', { class: 'side' },
+    h('div', { class: 'share-acts' }, h('button', { type: 'button', class: 'btn', onclick: () => saveQr(url, name, file).catch(fail) }, 'โหลดไฟล์ QR'),
+    h('button', { type: 'button', class: 'btn line', onclick: () => navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast('คัดลอกลิงก์แล้ว')).catch(() => toast('คัดลอกไม่ได้', url, true)) : toast('คัดลอกไม่ได้', url, true) }, 'คัดลอกลิงก์')),
+    ...notes));
 }
 function shareGame(card) {
   const [url, ...others] = online ? [online.game] : state.urls.map(u => u + 'game');
   if (!url) return card.replaceChildren(h('p', null, 'ยังไม่มี QR เพราะเครื่องนี้ยังไม่ได้ต่อ Wi-Fi หรือเปิดระบบแบบใช้ในเครื่องเดียว มือถือจึงเข้าไม่ได้ เปิดด้วย start.bat และต่อ Wi-Fi แล้ว QR กับปุ่มโหลดจะขึ้นที่นี่เอง'));
-  const box = h('div', { class: 'qr' }); box.innerHTML = qrSvg(url);
-  card.replaceChildren(h('div', { class: 'share' }, box, h('div', { class: 'side' },
-    h('div', { class: 'share-acts' }, h('button', { type: 'button', class: 'btn', onclick: () => saveQr(url).catch(fail) }, 'โหลดไฟล์ QR'),
-    h('button', { type: 'button', class: 'btn line', onclick: () => navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast('คัดลอกลิงก์แล้ว')).catch(() => toast('คัดลอกไม่ได้', url, true)) : toast('คัดลอกไม่ได้', url, true) }, 'คัดลอกลิงก์')),
-    online ? h('p', null, 'ใช้เน็ตมือถือหรือ Wi-Fi ไหนก็เข้าได้ ลิงก์และ QR นี้ไม่เปลี่ยน พิมพ์ไว้ล่วงหน้าได้')
+  card.replaceChildren(qrBox(url, BUG_GAME, 'qr-game.png',
+    online ? h('p', null, anyNet)
       : [h('p', null, 'มือถือต้องต่อ Wi-Fi หรือฮอตสปอตเดียวกับเครื่องนี้'),
     h('p', { class: 'hint' }, 'ถ้าเปลี่ยน Wi-Fi ลิงก์จะเปลี่ยนตาม ไฟล์ QR ที่โหลดหรือพิมพ์ไว้จะใช้ไม่ได้ ให้โหลดใหม่ในวันงาน'),
     h('p', { class: 'hint' }, 'ถ้าสแกนแล้วหน้าไม่ขึ้น ให้ดูว่า Windows ถามเรื่องไฟร์วอลล์แล้วกดอนุญาตหรือยัง และ Wi-Fi โรงเรียนบางวงกันไม่ให้เครื่องคุยกัน ใช้ฮอตสปอตจากมือถือแทนได้')],
-    others.length ? h('p', { class: 'hint' }, 'ลิงก์สำรอง ' + others.join(' ')) : null)));
+    others.length ? h('p', { class: 'hint' }, 'ลิงก์สำรอง ' + others.join(' ')) : null));
 }
 // ไฟล์ภาพพร้อมพิมพ์: ชื่อเกม QR และลิงก์ เว้นขอบขาวรอบ QR อย่างน้อย 4 ช่องเพื่อให้สแกนติด
-async function saveQr(url) {
+async function saveQr(url, name, file) {
   const looped = "'Noto Sans Thai Looped', sans-serif", mono = "'IBM Plex Mono', monospace", grid = qrMatrix(url), cell = Math.floor(900 / grid.length), left = Math.round((1200 - cell * grid.length) / 2);
   await Promise.all([document.fonts.load('600 40px ' + looped, 'กA'), document.fonts.load('400 40px ' + looped, 'กA'), document.fonts.load('40px ' + mono, 'A')]);
   const canvas = h('canvas', { width: 1200, height: 1500 }), g = canvas.getContext('2d');
   const write = (text, y, font) => { g.font = font; g.fillText(text, 600, y, 1100); };
   g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1500);
   g.fillStyle = '#071c43'; g.textAlign = 'center';
-  write('เจอบั๊ก กดเลย!', 155, '600 100px ' + looped);
+  write(name, 155, '600 100px ' + looped);
   grid.forEach((r, y) => r.forEach((on, x) => { if (on) g.fillRect(left + x * cell, 300 + y * cell, cell, cell); }));
   write(url, 1370, '46px ' + mono);
-  write(online ? 'สแกนแล้วเล่นบนมือถือได้เลย' : 'ต่อ Wi-Fi ของบูธก่อน แล้วค่อยสแกน', 1445, '400 44px ' + looped);
-  const blob = await new Promise(done => canvas.toBlob(done, 'image/png')), link = h('a', { href: URL.createObjectURL(blob), download: 'qr-game.png' });
+  write(online || name !== BUG_GAME ? 'สแกนแล้วเล่นบนมือถือได้เลย' : 'ต่อ Wi-Fi ของบูธก่อน แล้วค่อยสแกน', 1445, '400 44px ' + looped);
+  const blob = await new Promise(done => canvas.toBlob(done, 'image/png')), link = h('a', { href: URL.createObjectURL(blob), download: file });
   link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  toast('โหลดไฟล์ QR แล้ว', 'ไฟล์ qr-game.png อยู่ในโฟลเดอร์ดาวน์โหลด');
+  toast('โหลดไฟล์ QR แล้ว', 'ไฟล์ ' + file + ' อยู่ในโฟลเดอร์ดาวน์โหลด');
 }
 
 // ---------- รวมทุกส่วน ----------
