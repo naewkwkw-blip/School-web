@@ -212,9 +212,8 @@ function shareGame(card) {
   if (!url) return card.replaceChildren(h('p', null, 'ยังไม่มี QR เพราะเครื่องนี้ยังไม่ได้ต่อ Wi-Fi หรือเปิดระบบแบบใช้ในเครื่องเดียว มือถือจึงเข้าไม่ได้ เปิดด้วย start.bat และต่อ Wi-Fi แล้ว QR กับปุ่มโหลดจะขึ้นที่นี่เอง'));
   const box = h('div', { class: 'qr' }); box.innerHTML = qrSvg(url);
   card.replaceChildren(h('div', { class: 'share' }, box, h('div', { class: 'side' },
-    h('a', { class: 'url', href: url, target: '_blank' }, url),
     h('div', { class: 'share-acts' }, h('button', { type: 'button', class: 'btn', onclick: () => saveQr(url).catch(fail) }, 'โหลดไฟล์ QR'),
-    h('button', { type: 'button', class: 'btn line', onclick: () => navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast('คัดลอกลิงก์แล้ว')).catch(() => toast('คัดลอกไม่ได้', 'กดค้างที่ลิงก์แล้วเลือกคัดลอกแทน', true)) : toast('คัดลอกไม่ได้', 'กดค้างที่ลิงก์แล้วเลือกคัดลอกแทน', true) }, 'คัดลอกลิงก์')),
+    h('button', { type: 'button', class: 'btn line', onclick: () => navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast('คัดลอกลิงก์แล้ว')).catch(() => toast('คัดลอกไม่ได้', url, true)) : toast('คัดลอกไม่ได้', url, true) }, 'คัดลอกลิงก์')),
     online ? h('p', null, 'ใช้เน็ตมือถือหรือ Wi-Fi ไหนก็เข้าได้ ลิงก์และ QR นี้ไม่เปลี่ยน พิมพ์ไว้ล่วงหน้าได้')
       : [h('p', null, 'มือถือต้องต่อ Wi-Fi หรือฮอตสปอตเดียวกับเครื่องนี้'),
     h('p', { class: 'hint' }, 'ถ้าเปลี่ยน Wi-Fi ลิงก์จะเปลี่ยนตาม ไฟล์ QR ที่โหลดหรือพิมพ์ไว้จะใช้ไม่ได้ ให้โหลดใหม่ในวันงาน'),
